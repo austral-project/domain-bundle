@@ -183,7 +183,7 @@ class DomainAdmin extends Admin
       ->end()
       ->addGroup('parameters', false)
         ->setDirection(Group::DIRECTION_COLUMN)
-        ->setStyle(Group::STYLE_BOOLEAN)
+        ->setStyle(Group::STYLE_CARD)
         ->add(SwitchField::create('isMaster', ['helper' => 'fields.isMaster.information']))
         ->add(SwitchField::create('onePage', ['helper' => 'fields.onePage.information']))
         ->add(SwitchField::create('isVirtual', [
@@ -243,7 +243,7 @@ class DomainAdmin extends Admin
       ->addGroup('robots', 'groups.robots')
         ->setDirection(Group::DIRECTION_COLUMN)
         ->addGroup('robotsSwitches', false)
-          ->setStyle(Group::STYLE_BOOLEAN)
+          ->setStyle(Group::STYLE_CARD)
           ->add(self::configSwitch('isIndex', 'fields.isIndexDomain.information'))
           ->add(self::configSwitch('isFollow', 'fields.isFollowDomain.information'))
         ->end()

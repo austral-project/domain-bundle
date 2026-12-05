@@ -11,7 +11,7 @@ austral_admin:
   modules:
     domain:
       name:                       Domain
-      picto:                      austral-picto-globe
+      picto:                      austral-picto/globe
       pictoTile:                  world
       route:                      domain
       class:                      Austral\DomainBundle\Bridge\Admin\DomainAdmin

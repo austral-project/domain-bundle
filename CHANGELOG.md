@@ -54,6 +54,8 @@ First version of `austral/domain-bundle`: the domain management of http-bundle 3
 
 ### Fixed
 
+- `DomainAdmin`: the scheme (`http`, `https`) and the environments are shown as they are, they were given to the translator (`choice_translation_domain` false).
+- `DomainAdmin`: the toggle "is virtual" showed and hid nothing (selector `.view-element-by-choice` of its fields, they have the class `view-element-by-choices`).
 - `resolveDomainId('current')` (`getReelDomainId()` in 3.1) no longer fails without current domain: it returns the master domain.
 - An entity whose children reference it again (a cycle) is attached once, instead of an infinite recursion.
 - `EntityManagerListener` no longer fails when the route of a duplicate gives an unknown domain, and stores the id of the master domain when the route gives its keyname (`master`).

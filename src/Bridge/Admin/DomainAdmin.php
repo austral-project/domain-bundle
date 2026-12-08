@@ -139,17 +139,17 @@ class DomainAdmin extends Admin
 
     $mapper->addFieldset('right', false, Fieldset::POSITION_RIGHT)
       ->add(ChoiceField::create('isEnabled', [
-        'choices.status.no' => ['value' => false, 'styles' => [
-          '--element-choice-current-background:var(--color-main-20)',
-          '--element-choice-current-color:var(--color-main-100)',
-          '--element-choice-hover-color:var(--color-main-100)',
+        'choices.status.no' => ['value' => false, 'colors' => [
+          'backgroundHighlight' => 'var(--color-2-10)',
+          'colorChecked' => 'var(--color-2-md)',
+          'colorHover' => 'var(--color-2-md)',
         ]],
-        'choices.status.yes' => ['value' => true, 'styles' => [
-          '--element-choice-current-background:var(--color-green-20)',
-          '--element-choice-current-color:var(--color-green-100)',
-          '--element-choice-hover-color:var(--color-green-100)',
+        'choices.status.yes' => ['value' => true, 'colors' => [
+          'backgroundHighlight' => 'var(--others-info-succes-lg)',
+          'colorChecked' => 'var(--others-info-succes-sg)',
+          'colorHover' => 'var(--others-info-succes-sg)',
         ]],
-      ]));
+      ], ['direction' => ChoiceField::DIRECTION_VERTICAL]));
 
     $mapper->addFieldset('generalInformation', 'fieldset.generalInformation')
       ->add(self::requiredText('name', ['label' => 'fields.nameDomain.entitled']))
@@ -159,6 +159,8 @@ class DomainAdmin extends Admin
           DomainInterface::SCHEME_HTTP => DomainInterface::SCHEME_HTTP,
         ], [
           'required' => true,
+          // The values are shown as they are (not translation keys)
+          'form_options' => ['choice_translation_domain' => false],
           'size' => Group::SIZE_COL_2,
           'constraints' => [new NotBlank()],
           'setter' => static function (DomainInterface $domain, mixed $value): void {
@@ -171,6 +173,8 @@ class DomainAdmin extends Admin
         ->add(self::requiredText('domain', ['size' => Group::SIZE_COL_8]))
         ->add(SelectField::create('domainEnv', $this->environments(), [
           'required' => true,
+          // The environments are shown as they are (not translation keys)
+          'form_options' => ['choice_translation_domain' => false],
           'size' => Group::SIZE_COL_2,
           'constraints' => [new NotBlank()],
           'setter' => static function (DomainInterface $domain, mixed $value): void {
@@ -182,18 +186,18 @@ class DomainAdmin extends Admin
         ]))
       ->end()
       ->addGroup('parameters', false)
-        ->setDirection(Group::DIRECTION_COLUMN)
+        ->setDirection(Group::DIRECTION_ROW)
         ->setStyle(Group::STYLE_CARD)
         ->add(SwitchField::create('isMaster', ['helper' => 'fields.isMaster.information']))
         ->add(SwitchField::create('onePage', ['helper' => 'fields.onePage.information']))
         ->add(SwitchField::create('isVirtual', [
           'helper' => 'fields.isVirtual.information',
-          'container_class' => 'view-element-by-choices-language domain-not-language',
+          'row_attr' => ['class' => 'view-element-by-choices-language domain-not-language'],
           'attr' => self::viewByChoices('.view-element-by-choices', 'domain-virtual', 'domain-not-virtual'),
         ]))
         ->add(SwitchField::create('isTranslate', [
           'helper' => 'fields.isTranslate.information',
-          'container_class' => 'view-element-by-choices domain-not-virtual',
+          'row_attr' => ['class' => 'view-element-by-choices domain-not-virtual'],
           'attr' => self::viewByChoices('.view-element-by-choices-language', 'domain-language', 'domain-not-language'),
         ]))
       ->end()
@@ -201,7 +205,7 @@ class DomainAdmin extends Admin
         'label' => 'fields.domainMaster.entitled',
         'query_builder' => self::mastersQuery(...),
         'choice_label' => 'name',
-        'container_class' => 'view-element-by-choices domain-virtual',
+        'row_attr' => ['class' => 'view-element-by-choices domain-virtual'],
         'required' => $isVirtual,
         // DomainInterface::setMaster() takes a domain: an empty choice keeps the master
         'setter' => static function (DomainInterface $domain, mixed $master): void {
@@ -215,7 +219,7 @@ class DomainAdmin extends Admin
         'label' => 'fields.domainMaster.entitled',
         'query_builder' => self::mastersQuery(...),
         'choice_label' => 'name',
-        'container_class' => 'view-element-by-choices-language domain-language',
+        'row_attr' => ['class' => 'view-element-by-choices-language domain-language'],
         'getter' => static fn (DomainInterface $domain): ?DomainInterface => $domain->getMaster(),
         'setter' => static function (DomainInterface $domain, mixed $master): void {
           if ($master instanceof DomainInterface && $domain->getIsTranslate())
@@ -241,20 +245,28 @@ class DomainAdmin extends Admin
 
     $mapper->addFieldset('domainConfig', 'fieldset.domainConfig')
       ->addGroup('robots', 'groups.robots')
-        ->setDirection(Group::DIRECTION_COLUMN)
-        ->addGroup('robotsSwitches', false)
-          ->setStyle(Group::STYLE_CARD)
-          ->add(self::configSwitch('isIndex', 'fields.isIndexDomain.information'))
-          ->add(self::configSwitch('isFollow', 'fields.isFollowDomain.information'))
-        ->end()
-        ->addGroup('seo', false)
-          ->add(self::configText('seoTitleSuffixHomepage'))
-          ->add(self::configText('seoTitleSuffix'))
-        ->end()
+        ->setStyle(Group::STYLE_CARD)
+        ->add(self::configSwitch('isIndex', 'fields.isIndexDomain.information'))
+        ->add(self::configSwitch('isFollow', 'fields.isFollowDomain.information'))
+      ->end()
+      ->addGroup('seo', false)
+        ->add(self::configText('seoTitleSuffixHomepage'))
+        ->add(self::configText('seoTitleSuffix'))
       ->end()
       ->addGroup('redirect', 'groups.redirect')
         ->add(TextField::create('redirectUrl'))
-        ->add(ChoiceField::create('redirectWithUri', ['choices.status.no' => false, 'choices.status.yes' => true], ['size' => Group::SIZE_COL_5]))
+        ->add(ChoiceField::create('redirectWithUri', [
+          'choices.status.no' => ['value' => false, 'colors' => [
+            'backgroundHighlight' => 'var(--color-2-10)',
+            'colorChecked' => 'var(--color-2-md)',
+            'colorHover' => 'var(--color-2-md)',
+          ]],
+          'choices.status.yes' => ['value' => true, 'colors' => [
+            'backgroundHighlight' => 'var(--others-info-succes-lg)',
+            'colorChecked' => 'var(--others-info-succes-sg)',
+            'colorHover' => 'var(--others-info-succes-sg)',
+          ]],
+        ], ['direction' => ChoiceField::DIRECTION_VERTICAL]))
       ->end();
   }
 
@@ -375,7 +387,7 @@ class DomainAdmin extends Admin
     return [
       'data-view-by-choices-parent' => '.form-container',
       'data-view-by-choices-children' => $children,
-      'data-view-by-choices' => (string) json_encode(['true' => $enabled, 'false' => $disabled]),
+      'data-view-by-choices' => (string) json_encode([true => $enabled, false => $disabled]),
     ];
   }
 }

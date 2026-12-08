@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Austral\DomainBundle\Tests\Fixtures\Admin;
 
 use Austral\AdminBundle\AustralAdminBundle;
+use Austral\DesignBundle\AustralDesignBundle;
 use Austral\DomainBundle\AustralDomainBundle;
 use Austral\DomainBundle\Tests\Fixtures\Admin\Entity\Article;
 use Austral\DomainBundle\Tests\Fixtures\Admin\Entity\Domain;
@@ -34,7 +35,7 @@ use Austral\SecurityBundle\Entity\Interfaces\UserInterface;
 use Austral\ToolsBundle\AustralToolsBundle;
 use Composer\InstalledVersions;
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
-use Psr\Log\NullLogger;
+use Psr\Log\LogLevel;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Bundle\SecurityBundle\SecurityBundle;
@@ -43,7 +44,9 @@ use Symfony\Component\Config\Loader\LoaderInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpKernel\Kernel;
+use Symfony\Component\HttpKernel\Log\Logger;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
+use Symfony\UX\TwigComponent\TwigComponentBundle;
 
 /**
  * Application of the functional tests of the bridge with admin-bundle: the admin on SQLite, with the module of the
@@ -58,6 +61,7 @@ final class AdminKernel extends Kernel
     yield new FrameworkBundle();
     yield new SecurityBundle();
     yield new TwigBundle();
+    yield new TwigComponentBundle();
     yield new DoctrineBundle();
     yield new AustralToolsBundle();
     yield new AustralEntityBundle();
@@ -68,6 +72,8 @@ final class AdminKernel extends Kernel
     yield new AustralListBundle();
     yield new AustralFilterBundle();
     yield new AustralSecurityBundle();
+    // The templates of the admin are drawn with the components and the themes of design-bundle
+    yield new AustralDesignBundle();
     yield new AustralAdminBundle();
   }
 
@@ -109,8 +115,11 @@ final class AdminKernel extends Kernel
         'default_locale' => 'en',
         'property_access' => true,
         'router' => ['utf8' => true],
+        // asset() of the layout of the admin and of the tiles: symfony/asset comes with admin-bundle
+        'assets' => true,
       ]);
       $container->loadFromExtension('twig', ['strict_variables' => true]);
+      $container->loadFromExtension('twig_component', ['anonymous_template_directory' => 'components/']);
       $container->loadFromExtension('doctrine', [
         'dbal' => ['driver' => 'pdo_sqlite', 'path' => $this->getDatabasePath()],
         'orm' => self::nativeLazyObjects() + [
@@ -148,6 +157,8 @@ final class AdminKernel extends Kernel
         ],
       ]);
       $container->loadFromExtension('austral_admin', [
+        // Build of the project (austral_admin_styles() / austral_admin_scripts()): a fixture
+        'build' => __DIR__.'/build/entrypoints.json',
         'modules' => [
           'articles' => [
             'name' => 'Articles',
@@ -157,7 +168,9 @@ final class AdminKernel extends Kernel
         ],
       ]);
 
-      $container->register('logger', NullLogger::class);
+      // The critical errors only (a 500, not the expected 403 / 404) on the output of the tests: the exception
+      // behind a 500 is shown with the failure (as in the tests of log-bundle)
+      $container->register('logger', Logger::class)->setArguments([LogLevel::CRITICAL, 'php://stderr']);
       $container->register('test.entity_manager.article', EntityManager::class)
         ->setArguments([new Reference('doctrine.orm.entity_manager'), new Reference('event_dispatcher'), Article::class])
         ->setPublic(true);

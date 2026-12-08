@@ -31,4 +31,13 @@ class AustralDomainBundle extends Bundle
     parent::build($container);
     $container->addCompilerPass(new DoctrineResolveTargetEntityPass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, 1000);
   }
+
+  /**
+   * {@inheritDoc}
+   */
+  public function getPath(): string
+  {
+    // Modern structure: config/, templates/, translations/, assets/ and public/ are at the root of the bundle
+    return \dirname(__DIR__);
+  }
 }

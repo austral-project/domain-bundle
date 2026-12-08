@@ -1,0 +1,79 @@
+# Translations of domain-bundle (domain austral). The module and the dashboard block are those of the bridge with
+# admin-bundle.
+pages:
+  names:
+    domain:
+      singular:                                 Domain
+      plural:                                   Domains
+
+domains:
+  forAll:                                       All the domains
+
+fieldset:
+  dev:
+    config:                                     Developer configuration
+  domainLogo:                                   Logos of the domain
+  domainConfig:                                 Configuration of the domain
+
+groups:
+  robots:                                       Search engines
+  redirect:                                     Redirections
+
+choices:
+  status:
+    'no':                                       'No'
+    'yes':                                      'Yes'
+
+fields:
+  nameDomain:
+    entitled:                                   Name
+  domain:
+    entitled:                                   Domain
+  domainEnv:
+    entitled:                                   Env
+  scheme:
+    entitled:                                   Scheme
+  isEnabled:
+    entitled:                                   Enabled
+  isMaster:
+    entitled:                                   Is master?
+    information:                                Has all the pages of the site.
+  onePage:
+    entitled:                                   Has a single page?
+    information:                                Has one page only.
+  isVirtual:
+    entitled:                                   Is virtual?
+    information:                                When set, the master domain must be chosen.
+  isTranslate:
+    entitled:                                   Translated domain
+    information:                                The domain is a language of its master domain.
+  domainMaster:
+    entitled:                                   Master domain
+  redirectUrl:
+    entitled:                                   Redirect URL
+  redirectWithUri:
+    entitled:                                   Keep the URL?
+  favicon:
+    entitled:                                   Favicon
+  logo:
+    entitled:                                   Logo
+  logoSecond:
+    entitled:                                   Second logo
+  logoEmail:
+    entitled:                                   Logo of the emails
+  isIndex:
+    entitled:                                   Indexed
+  isIndexDomain:
+    information:                                Search engines may index the domain.
+  isFollow:
+    entitled:                                   Followed
+  isFollowDomain:
+    information:                                Search engines may follow the links of the domain.
+  seoTitleSuffixHomepage:
+    entitled:                                   Suffix of the title of the homepage
+    information:                                'Example: - My site'
+  seoTitleSuffix:
+    entitled:                                   Suffix of the title of the pages
+    information:                                'Example: - My site'
+  updated:
+    entitled:                                   Updated

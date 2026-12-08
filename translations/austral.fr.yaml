@@ -1,0 +1,79 @@
+# Traductions de domain-bundle (domaine austral). Le module et le bloc du tableau de bord sont ceux du bridge avec
+# admin-bundle.
+pages:
+  names:
+    domain:
+      singular:                                 Domaine
+      plural:                                   Domaines
+
+domains:
+  forAll:                                       Tous les domaines
+
+fieldset:
+  dev:
+    config:                                     Configuration développeur
+  domainLogo:                                   Logos pour le domaine
+  domainConfig:                                 Configuration du domaine
+
+groups:
+  robots:                                       Moteurs de recherche
+  redirect:                                     Redirections
+
+choices:
+  status:
+    'no':                                       Non
+    'yes':                                      Oui
+
+fields:
+  nameDomain:
+    entitled:                                   Nom
+  domain:
+    entitled:                                   Domaine
+  domainEnv:
+    entitled:                                   Env
+  scheme:
+    entitled:                                   Scheme
+  isEnabled:
+    entitled:                                   Activé
+  isMaster:
+    entitled:                                   Est le domaine principal ?
+    information:                                Possède l'ensemble des pages du site.
+  onePage:
+    entitled:                                   N'a qu'une seule page ?
+    information:                                Ne possède qu'une seule page.
+  isVirtual:
+    entitled:                                   Est virtuel ?
+    information:                                Si défini, le domaine principal devra être choisi.
+  isTranslate:
+    entitled:                                   Domaine traduit
+    information:                                Le domaine est une langue de son domaine principal.
+  domainMaster:
+    entitled:                                   Domaine principal
+  redirectUrl:
+    entitled:                                   Url de redirection du domaine
+  redirectWithUri:
+    entitled:                                   Conserver l'url pour la redirection ?
+  favicon:
+    entitled:                                   Favicon
+  logo:
+    entitled:                                   Logo
+  logoSecond:
+    entitled:                                   Logo secondaire
+  logoEmail:
+    entitled:                                   Logo email
+  isIndex:
+    entitled:                                   Indexé
+  isIndexDomain:
+    information:                                Activer l'indexation afin d'accepter les moteurs de recherche à naviguer sur le domaine ?
+  isFollow:
+    entitled:                                   Suivi
+  isFollowDomain:
+    information:                                Activer le suivi des moteurs de recherche pour le domaine ?
+  seoTitleSuffixHomepage:
+    entitled:                                   Suffixe du titre de la page pour la homepage
+    information:                                'Exemple : - Mon site'
+  seoTitleSuffix:
+    entitled:                                   Suffixe du titre de la page pour l'ensemble des pages
+    information:                                'Exemple : - Mon site'
+  updated:
+    entitled:                                   Mis à jour

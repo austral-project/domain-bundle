@@ -110,7 +110,7 @@ abstract class Domain extends Entity implements DomainInterface, FileInterface, 
    * @var string|null
    */
   #[ORM\Column(name: 'favicon', type: 'string', length: 255, nullable: true)]
-  #[AustralFile\UploadParameters(configName: 'page_image')]
+  #[AustralFile\UploadParameters(configName: 'default_image')]
   #[AustralFile\ImageSize()]
   #[AustralFile\Croppers(croppers: [
     new AustralFile\Cropper(name: 'favicon', picto: 'austral-picto-globe', ratio: '1/1'),
@@ -121,7 +121,7 @@ abstract class Domain extends Entity implements DomainInterface, FileInterface, 
    * @var string|null
    */
   #[ORM\Column(name: 'favicon_second', type: 'string', length: 255, nullable: true)]
-  #[AustralFile\UploadParameters(configName: 'page_image')]
+  #[AustralFile\UploadParameters(configName: 'default_image')]
   #[AustralFile\ImageSize()]
   #[AustralFile\Croppers(croppers: [
     new AustralFile\Cropper(name: 'favicon', picto: 'austral-picto-globe', ratio: '1/1'),
@@ -132,7 +132,7 @@ abstract class Domain extends Entity implements DomainInterface, FileInterface, 
    * @var string|null
    */
   #[ORM\Column(name: 'logo', type: 'string', length: 255, nullable: true)]
-  #[AustralFile\UploadParameters(configName: 'page_image')]
+  #[AustralFile\UploadParameters(configName: 'default_image')]
   #[AustralFile\ImageSize(widthMin: 0, heightMin: 0)]
   protected ?string $logo = null;
 
@@ -140,7 +140,7 @@ abstract class Domain extends Entity implements DomainInterface, FileInterface, 
    * @var string|null
    */
   #[ORM\Column(name: 'logo_second', type: 'string', length: 255, nullable: true)]
-  #[AustralFile\UploadParameters(configName: 'page_image')]
+  #[AustralFile\UploadParameters(configName: 'default_image')]
   #[AustralFile\ImageSize(widthMin: 0, heightMin: 0)]
   protected ?string $logoSecond = null;
 
@@ -148,7 +148,7 @@ abstract class Domain extends Entity implements DomainInterface, FileInterface, 
    * @var string|null
    */
   #[ORM\Column(name: 'logo_email', type: 'string', length: 255, nullable: true)]
-  #[AustralFile\UploadParameters(configName: 'page_image')]
+  #[AustralFile\UploadParameters(configName: 'default_image')]
   #[AustralFile\ImageSize(widthMin: 0, heightMin: 0)]
   protected ?string $logoEmail = null;
 
@@ -156,7 +156,7 @@ abstract class Domain extends Entity implements DomainInterface, FileInterface, 
    * @var string|null
    */
   #[ORM\Column(name: 'picto', type: 'string', length: 255, nullable: true)]
-  #[AustralFile\UploadParameters(configName: 'page_image')]
+  #[AustralFile\UploadParameters(configName: 'default_image')]
   #[AustralFile\ImageSize(widthMin: 0, heightMin: 0)]
   protected ?string $picto = null;
 
@@ -164,7 +164,7 @@ abstract class Domain extends Entity implements DomainInterface, FileInterface, 
    * @var string|null
    */
   #[ORM\Column(name: 'picto_second', type: 'string', length: 255, nullable: true)]
-  #[AustralFile\UploadParameters(configName: 'page_image')]
+  #[AustralFile\UploadParameters(configName: 'default_image')]
   #[AustralFile\ImageSize(widthMin: 0, heightMin: 0)]
   protected ?string $pictoSecond = null;
 

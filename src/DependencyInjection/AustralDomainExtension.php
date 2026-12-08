@@ -56,7 +56,7 @@ class AustralDomainExtension extends Extension implements PrependExtensionInterf
     $config = $this->processConfiguration(new Configuration(), $configs);
     $container->setParameter('austral_domain', $config);
 
-    $loader = new YamlFileLoader($container, new FileLocator(__DIR__.'/../Resources/config'));
+    $loader = new YamlFileLoader($container, new FileLocator(\dirname(__DIR__, 2).'/config'));
     $loader->load('parameters.yaml');
     $loader->load('services.yaml');
     $loader->load('command.yaml');

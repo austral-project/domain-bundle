@@ -8,6 +8,8 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace App\Entity\Austral\DomainBundle;
 use Austral\DomainBundle\Entity\Domain as BaseDomain;
 

@@ -154,7 +154,7 @@ class DomainAdmin extends Admin
       ], ['direction' => ChoiceField::DIRECTION_VERTICAL]));
 
     $mapper->addFieldset('generalInformation', 'fieldset.generalInformation')
-      ->add(self::requiredText('name', ['label' => 'fields.nameDomain.entitled']))
+      ->add($this->requiredText('name', ['label' => 'fields.nameDomain.entitled']))
       ->addGroup('domain', false)
         ->add(SelectField::create('scheme', [
           DomainInterface::SCHEME_HTTPS => DomainInterface::SCHEME_HTTPS,
@@ -172,7 +172,7 @@ class DomainAdmin extends Admin
             }
           },
         ]))
-        ->add(self::requiredText('domain', ['size' => Group::SIZE_COL_8]))
+        ->add($this->requiredText('domain', ['size' => Group::SIZE_COL_8]))
         ->add(SelectField::create('domainEnv', $this->environments(), [
           'required' => true,
           // The environments are shown as they are (not translation keys)
@@ -195,17 +195,17 @@ class DomainAdmin extends Admin
         ->add(SwitchField::create('isVirtual', [
           'helper' => 'fields.isVirtual.information',
           'row_attr' => ['class' => 'view-element-by-choices-language domain-not-language'],
-          'attr' => self::viewByChoices('.view-element-by-choices', 'domain-virtual', 'domain-not-virtual'),
+          'attr' => $this->viewByChoices('.view-element-by-choices', 'domain-virtual', 'domain-not-virtual'),
         ]))
         ->add(SwitchField::create('isTranslate', [
           'helper' => 'fields.isTranslate.information',
           'row_attr' => ['class' => 'view-element-by-choices domain-not-virtual'],
-          'attr' => self::viewByChoices('.view-element-by-choices-language', 'domain-language', 'domain-not-language'),
+          'attr' => $this->viewByChoices('.view-element-by-choices-language', 'domain-language', 'domain-not-language'),
         ]))
       ->end()
       ->add(EntityField::create('master', $domainClass, [
         'label' => 'fields.domainMaster.entitled',
-        'query_builder' => self::mastersQuery(...),
+        'query_builder' => $this->mastersQuery(...),
         'choice_label' => 'name',
         'row_attr' => ['class' => 'view-element-by-choices domain-virtual'],
         'required' => $isVirtual,
@@ -219,7 +219,7 @@ class DomainAdmin extends Admin
       ]))
       ->add(EntityField::create('masterLanguage', $domainClass, [
         'label' => 'fields.domainMaster.entitled',
-        'query_builder' => self::mastersQuery(...),
+        'query_builder' => $this->mastersQuery(...),
         'choice_label' => 'name',
         'row_attr' => ['class' => 'view-element-by-choices-language domain-language'],
         'getter' => static fn (DomainInterface $domain): ?DomainInterface => $domain->getMaster(),
@@ -248,12 +248,12 @@ class DomainAdmin extends Admin
     $mapper->addFieldset('domainConfig', 'fieldset.domainConfig')
       ->addGroup('robots', 'groups.robots')
         ->setStyle(Group::STYLE_CARD)
-        ->add(self::configSwitch('isIndex', 'fields.isIndexDomain.information'))
-        ->add(self::configSwitch('isFollow', 'fields.isFollowDomain.information'))
+        ->add($this->configSwitch('isIndex', 'fields.isIndexDomain.information'))
+        ->add($this->configSwitch('isFollow', 'fields.isFollowDomain.information'))
       ->end()
       ->addGroup('seo', false)
-        ->add(self::configText('seoTitleSuffixHomepage'))
-        ->add(self::configText('seoTitleSuffix'))
+        ->add($this->configText('seoTitleSuffixHomepage'))
+        ->add($this->configText('seoTitleSuffix'))
       ->end()
       ->addGroup('redirect', 'groups.redirect')
         ->add(TextField::create('redirectUrl'))
@@ -319,7 +319,7 @@ class DomainAdmin extends Admin
    *
    * @return QueryBuilder The domains that are not virtual, by name
    */
-  private static function mastersQuery(EntityRepository $repository): QueryBuilder
+  private function mastersQuery(EntityRepository $repository): QueryBuilder
   {
     return $repository->createQueryBuilder('root')
       ->where('root.isVirtual = :isVirtual')
@@ -333,7 +333,7 @@ class DomainAdmin extends Admin
    *
    * @return TextField A text that cannot be empty (the setter takes a string)
    */
-  private static function requiredText(string $name, array $options = []): TextField
+  private function requiredText(string $name, array $options = []): TextField
   {
     return TextField::create($name, $options + ['required' => true, 'constraints' => [new NotBlank()], 'form_options' => ['empty_data' => '']]);
   }
@@ -346,7 +346,7 @@ class DomainAdmin extends Admin
    *
    * @return SwitchField
    */
-  private static function configSwitch(string $key, string $helper): SwitchField
+  private function configSwitch(string $key, string $helper): SwitchField
   {
     return SwitchField::create($key, [
       'helper' => $helper,
@@ -364,7 +364,7 @@ class DomainAdmin extends Admin
    *
    * @return TextField
    */
-  private static function configText(string $key): TextField
+  private function configText(string $key): TextField
   {
     return TextField::create($key, [
       'helper' => "fields.{$key}.information",
@@ -384,7 +384,7 @@ class DomainAdmin extends Admin
    *
    * @return array<string, string>
    */
-  private static function viewByChoices(string $children, string $enabled, string $disabled): array
+  private function viewByChoices(string $children, string $enabled, string $disabled): array
   {
     return [
       'data-view-by-choices-parent' => '.form-container',

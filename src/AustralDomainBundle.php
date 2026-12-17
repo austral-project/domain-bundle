@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Austral\DomainBundle;
 
+use Austral\DomainBundle\Bridge\Seo\UrlContextProviderPass;
 use Austral\DomainBundle\DependencyInjection\Compiler\DoctrineResolveTargetEntityPass;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -32,6 +33,8 @@ class AustralDomainBundle extends Bundle
   {
     parent::build($container);
     $container->addCompilerPass(new DoctrineResolveTargetEntityPass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, 1000);
+    // Bridge: the URL contexts of seo-bundle, whatever the order of the bundles
+    $container->addCompilerPass(new UrlContextProviderPass());
   }
 
   /**

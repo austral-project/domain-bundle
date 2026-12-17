@@ -25,6 +25,7 @@ use Austral\DomainBundle\Bridge\Admin\AdminDomainListener;
 use Austral\DomainBundle\Bridge\Admin\DashboardListener;
 use Austral\DomainBundle\Bridge\Admin\DomainAdmin;
 use Austral\DomainBundle\Bridge\Admin\DomainVariantProvider;
+use Austral\DomainBundle\Bridge\Seo\DomainUrlContextProvider;
 use Austral\DomainBundle\Cache\DomainCacheContext;
 use Austral\DomainBundle\Command\DomainAttachementMigrateCommand;
 use Austral\DomainBundle\DependencyInjection\AustralDomainExtension;
@@ -45,6 +46,11 @@ use Austral\EntityBundle\Mapping\Mapping;
 use Austral\EntityFileBundle\File\Link\Generator;
 use Austral\HttpBundle\Configuration\HttpConfiguration;
 use Austral\HttpBundle\Services\HttpRequest;
+use Austral\SeoBundle\AustralSeoBundle;
+use Austral\SeoBundle\Configuration\SeoConfiguration;
+use Austral\SeoBundle\Context\SingleSiteUrlContextProvider;
+use Austral\SeoBundle\Context\UrlContextProviderInterface;
+use Austral\SeoBundle\DependencyInjection\AustralSeoExtension;
 use Austral\ToolsBundle\Services\Debug;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Events;
@@ -64,11 +70,18 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * The services are defined explicitly: a missing or misnamed argument only shows up when the container
  * is compiled or the service is created. This test loads the extension (with cache-bundle, a dependency
  * of the bundle), compiles the container and creates every service of the bundle, with and without the
- * bridge of admin-bundle.
+ * bridges of admin-bundle and seo-bundle.
  */
 final class ContainerTest extends TestCase
 {
   private const string ADMIN_BUNDLE = 'Austral\\AdminBundle\\AustralAdminBundle';
+
+  private const string SEO_BUNDLE = 'Austral\\SeoBundle\\AustralSeoBundle';
+
+  /**
+   * Public alias of the test to the provider of the URL contexts, kept after the compilation.
+   */
+  private const string URL_CONTEXT_PROVIDER = 'test.url_context_provider';
 
   private const string RESOLVE_TARGET_ENTITY = 'doctrine.orm.listeners.resolve_target_entity';
 
@@ -323,6 +336,69 @@ final class ContainerTest extends TestCase
     );
   }
 
+  public function testTheSeoBridgeIsLoadedOnlyWithSeoBundle(): void
+  {
+    $container = self::loadExtension();
+
+    self::assertFalse($container->hasDefinition(DomainUrlContextProvider::class));
+    self::assertFalse($container->hasAlias(UrlContextProviderInterface::class));
+    foreach ([...array_keys($container->getDefinitions()), ...array_keys($container->getAliases())] as $id)
+    {
+      self::assertStringStartsNotWith('Austral\\SeoBundle\\', $id, 'Without seo-bundle: no service of seo-bundle.');
+    }
+
+    $container->compile();
+    self::assertFalse($container->has(UrlContextProviderInterface::class));
+  }
+
+  public function testTheProviderOfTheUrlContextsIsDefinedWithSeoBundle(): void
+  {
+    $container = self::loadExtension(seoBundle: 'first');
+
+    $definition = $container->getDefinition(DomainUrlContextProvider::class);
+    self::assertFalse($definition->isPublic());
+    self::assertSame([['method' => 'reset']], $definition->getTag('kernel.reset'));
+    self::assertEquals(new Reference(SingleSiteUrlContextProvider::class), $definition->getArgument('$defaultProvider'));
+    self::assertFalse($container->getAlias(UrlContextProviderInterface::class)->isPublic());
+
+    $ids = [];
+    foreach ($container->getDefinitions() as $id => $definition)
+    {
+      if (str_starts_with($id, 'Austral\\DomainBundle\\'))
+      {
+        $ids[] = $id;
+      }
+    }
+    sort($ids);
+    $expected = [...self::bundleServices(false), DomainUrlContextProvider::class];
+    sort($expected);
+
+    self::assertSame($expected, $ids);
+  }
+
+  /**
+   * The last extension loaded defines the alias: UrlContextProviderPass points it to the provider of domain-bundle
+   * again when seo-bundle is registered after domain-bundle.
+   */
+  #[DataProvider('seoBundleOrders')]
+  public function testTheProviderOfTheUrlContextsIsTheOneOfTheDomainsWhateverTheOrderOfTheBundles(string $seoBundle): void
+  {
+    $provider = $this->compiledContainer(seoBundle: $seoBundle)->get(self::URL_CONTEXT_PROVIDER);
+
+    self::assertInstanceOf(DomainUrlContextProvider::class, $provider);
+    self::assertInstanceOf(DomainsManagement::class, self::property($provider, 'domainsManagement'));
+    self::assertInstanceOf(SingleSiteUrlContextProvider::class, self::property($provider, 'defaultProvider'));
+  }
+
+  /**
+   * @return iterable<string, array{'first'|'last'}>
+   */
+  public static function seoBundleOrders(): iterable
+  {
+    yield 'seo-bundle before domain-bundle' => ['first'];
+    yield 'seo-bundle after domain-bundle' => ['last'];
+  }
+
   public function testTheXmlNamespace(): void
   {
     self::assertSame('https://austral.dev/schema/dic/austral_domain', new AustralDomainExtension()->getNamespace());
@@ -365,14 +441,22 @@ final class ContainerTest extends TestCase
 
   /**
    * The services that the bundle needs from the application are added as minimal definitions: the entity
-   * mapping and the entity managers are set after the compilation. cache-bundle is loaded for real.
+   * mapping and the entity managers are set after the compilation. cache-bundle is loaded for real, and so is
+   * seo-bundle when it is registered.
    *
    * @param list<array<string, mixed>> $configs
+   * @param 'first'|'last'|null   $seoBundle Registered before or after domain-bundle, or not registered
    */
-  private static function loadExtension(array $configs = [], bool $withAdmin = false): ContainerBuilder
+  private static function loadExtension(array $configs = [], bool $withAdmin = false, ?string $seoBundle = null): ContainerBuilder
   {
     $container = new ContainerBuilder();
-    $container->setParameter('kernel.bundles', $withAdmin ? ['AustralAdminBundle' => self::ADMIN_BUNDLE] : []);
+    $bundles = $withAdmin ? ['AustralAdminBundle' => self::ADMIN_BUNDLE] : [];
+    if (null !== $seoBundle)
+    {
+      $bundles['AustralSeoBundle'] = self::SEO_BUNDLE;
+      $container->setParameter('kernel.default_locale', 'fr');
+    }
+    $container->setParameter('kernel.bundles', $bundles);
     $container->setDefinition('event_dispatcher', new Definition(EventDispatcher::class));
     $container->setDefinition('request_stack', new Definition(RequestStack::class));
     $container->setDefinition('austral.tools.debug', new Definition(Debug::class));
@@ -395,8 +479,16 @@ final class ContainerTest extends TestCase
 
     new AustralCacheBundle()->build($container);
     new AustralCacheExtension()->load([], $container);
+    if ('first' === $seoBundle)
+    {
+      self::loadSeoBundle($container);
+    }
     new AustralDomainBundle()->build($container);
     new AustralDomainExtension()->load($configs, $container);
+    if ('last' === $seoBundle)
+    {
+      self::loadSeoBundle($container);
+    }
     // Set by the application (parameters.yaml points to App\Entity\Austral\DomainBundle\Domain)
     $container->setParameter('austral.entity.domain.class', TestDomain::class);
 
@@ -404,11 +496,38 @@ final class ContainerTest extends TestCase
   }
 
   /**
-   * @param list<array<string, mixed>> $configs
+   * seo-bundle is loaded for real (its alias of UrlContextProviderInterface included), then only the services used by
+   * the bridge are kept: the other ones need the router, Twig, Doctrine...
    */
-  private function compiledContainer(array $configs = [], bool $withAdmin = false, bool $publicServices = true): ContainerBuilder
+  private static function loadSeoBundle(ContainerBuilder $container): void
   {
-    $container = self::loadExtension($configs, $withAdmin);
+    $ids = array_keys($container->getDefinitions());
+    $aliases = array_keys($container->getAliases());
+    new AustralSeoBundle()->build($container);
+    new AustralSeoExtension()->load([], $container);
+
+    $kept = [SingleSiteUrlContextProvider::class, SeoConfiguration::class];
+    foreach (array_diff(array_keys($container->getDefinitions()), $ids, $kept) as $id)
+    {
+      $container->removeDefinition($id);
+    }
+    foreach (array_diff(array_keys($container->getAliases()), $aliases, [UrlContextProviderInterface::class]) as $id)
+    {
+      $container->removeAlias($id);
+    }
+  }
+
+  /**
+   * @param list<array<string, mixed>> $configs
+   * @param 'first'|'last'|null   $seoBundle
+   */
+  private function compiledContainer(array $configs = [], bool $withAdmin = false, bool $publicServices = true, ?string $seoBundle = null): ContainerBuilder
+  {
+    $container = self::loadExtension($configs, $withAdmin, $seoBundle);
+    if (null !== $seoBundle)
+    {
+      $container->setAlias(self::URL_CONTEXT_PROVIDER, UrlContextProviderInterface::class)->setPublic(true);
+    }
     if ($publicServices)
     {
       foreach ($container->getDefinitions() as $id => $definition)

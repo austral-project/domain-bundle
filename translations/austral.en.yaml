@@ -23,6 +23,8 @@ choices:
   status:
     'no':                                       'No'
     'yes':                                      'Yes'
+  robots:
+    master:                                     Same as the master domain
 
 fields:
   nameDomain:

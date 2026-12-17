@@ -23,6 +23,8 @@ choices:
   status:
     'no':                                       Non
     'yes':                                      Oui
+  robots:
+    master:                                     Comme le domaine maître
 
 fields:
   nameDomain:

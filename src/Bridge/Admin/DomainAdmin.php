@@ -249,7 +249,9 @@ class DomainAdmin extends Admin
       ->addGroup('robots', 'groups.robots')
         ->setStyle(Group::STYLE_CARD)
         ->add($this->configSwitch('isIndex', 'fields.isIndexDomain.information'))
+        ->add($this->configLanguageChoice('isIndex', 'fields.isIndexDomain.information'))
         ->add($this->configSwitch('isFollow', 'fields.isFollowDomain.information'))
+        ->add($this->configLanguageChoice('isFollow', 'fields.isFollowDomain.information'))
       ->end()
       ->addGroup('seo', false)
         ->add($this->configText('seoTitleSuffixHomepage'))
@@ -339,7 +341,9 @@ class DomainAdmin extends Admin
   }
 
   /**
-   * A switch saved in the configuration keys of the domain.
+   * configSwitch
+   * A switch saved in the configuration keys of a domain that is not the domain of a language, on when the key is not
+   * saved yet (the SEO settings of the domain: index and follow by default).
    *
    * @param string $key
    * @param string $helper
@@ -350,9 +354,44 @@ class DomainAdmin extends Admin
   {
     return SwitchField::create($key, [
       'helper' => $helper,
-      'getter' => static fn (DomainInterface $domain): bool => (bool) $domain->getConfigKey($key, false),
+      'row_attr' => ['class' => 'view-element-by-choices-language domain-not-language'],
+      'getter' => static fn (DomainInterface $domain): bool => (bool) ($domain->getConfigKey($key) ?? true),
+      // The field of the domain of a language (configLanguageChoice()) saves the key: isTranslate is set before
       'setter' => static function (DomainInterface $domain, mixed $value) use ($key): void {
-        $domain->setConfigKey($key, (bool) $value);
+        if (!$domain->getIsTranslate())
+        {
+          $domain->setConfigKey($key, (bool) $value);
+        }
+      },
+    ]);
+  }
+
+  /**
+   * configLanguageChoice
+   * The choice of a SEO setting saved in the configuration keys of the domain of a language: the one of the master
+   * domain (null, by default), yes or no.
+   *
+   * @param string $key
+   * @param string $helper
+   *
+   * @return ChoiceField
+   */
+  private function configLanguageChoice(string $key, string $helper): ChoiceField
+  {
+    return ChoiceField::create("{$key}Language", [
+      'choices.robots.master' => null,
+      'choices.status.yes' => true,
+      'choices.status.no' => false,
+    ], [
+      'label' => "fields.{$key}.entitled",
+      'helper' => $helper,
+      'row_attr' => ['class' => 'view-element-by-choices-language domain-language'],
+      'getter' => static fn (DomainInterface $domain): ?bool => \is_bool($value = $domain->getConfigKey($key)) ? $value : null,
+      'setter' => static function (DomainInterface $domain, mixed $value) use ($key): void {
+        if ($domain->getIsTranslate())
+        {
+          $domain->setConfigKey($key, \is_bool($value) ? $value : null);
+        }
       },
     ]);
   }

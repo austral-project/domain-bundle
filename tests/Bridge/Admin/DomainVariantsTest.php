@@ -56,9 +56,9 @@ final class DomainVariantsTest extends AdminWebTestCase
     self::assertResponseIsSuccessful();
     self::assertSame(
       ['/austral-admin/articles/main', '/austral-admin/articles/other', '/austral-admin/articles/'.DomainsManagement::DOMAIN_ID_FOR_ALL_DOMAINS],
-      $crawler->filter('.tiles-area a.tile-link')->each(static fn ($link): string => (string) $link->attr('href')),
+      $crawler->filter('main a[href^="/austral-admin/articles/"]')->each(static fn ($link): string => (string) $link->attr('href')),
     );
-    self::assertStringContainsString('All the domains', $crawler->filter('.tiles-area')->text());
+    self::assertStringContainsString('All the domains', $crawler->filter('main')->text());
   }
 
   public function testTheListOfADomainShowsItsArticles(): void

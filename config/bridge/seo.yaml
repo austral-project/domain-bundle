@@ -1,0 +1,15 @@
+# Services of the bridge with seo-bundle, loaded only when AustralSeoBundle is enabled (AustralDomainExtension).
+services:
+
+  ##### URL contexts: a context by site (master domain) and language, the host of the domain of the language
+  Austral\DomainBundle\Bridge\Seo\DomainUrlContextProvider:
+    arguments:
+      $domainsManagement:     '@Austral\DomainBundle\Services\DomainsManagement'
+      $mapping:               '@austral.entity.mapping'
+      $httpRequest:           '@austral.http.request'
+      $defaultProvider:       '@Austral\SeoBundle\Context\SingleSiteUrlContextProvider'
+    tags:
+      - { name: kernel.reset, method: reset }
+  # Replaces SingleSiteUrlContextProvider (also when seo-bundle is loaded after this bundle: UrlContextProviderPass)
+  Austral\SeoBundle\Context\UrlContextProviderInterface:
+    alias:  Austral\DomainBundle\Bridge\Seo\DomainUrlContextProvider

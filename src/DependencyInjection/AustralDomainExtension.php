@@ -88,6 +88,10 @@ class AustralDomainExtension extends Extension implements PrependExtensionInterf
     {
       $loader->load('bridge/admin.yaml');
     }
+    if (in_array('Austral\\SeoBundle\\AustralSeoBundle', $bundles, true))
+    {
+      $loader->load('bridge/seo.yaml');
+    }
   }
 
   /**

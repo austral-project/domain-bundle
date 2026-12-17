@@ -28,6 +28,10 @@
     "Austral\\ListBundle\\Column\\DateColumn",
     "Austral\\ListBundle\\Column\\SwitchColumn",
     "Austral\\ListBundle\\Column\\ValueColumn",
+    "Austral\\SeoBundle\\Context\\SingleSiteUrlContextProvider",
+    "Austral\\SeoBundle\\Context\\UrlContext",
+    "Austral\\SeoBundle\\Context\\UrlContextProviderInterface",
+    "Austral\\SeoBundle\\Context\\UrlContextSettings",
     "Symfony\\Component\\Security\\Core\\Authorization\\AuthorizationCheckerInterface",
     "Symfony\\Component\\Validator\\Constraints\\NotBlank",
     "Symfony\\Contracts\\Translation\\TranslatorInterface"

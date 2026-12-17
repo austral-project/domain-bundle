@@ -51,6 +51,7 @@
     "austral/form-bundle": "^4.0",
     "austral/list-bundle": "^4.0",
     "austral/security-bundle": "^4.0",
+    "austral/seo-bundle": "^4.0",
     "friendsofphp/php-cs-fixer": "^3.64",
     "phpstan/phpstan": "^2.0",
     "phpstan/phpstan-symfony": "^2.0",
@@ -64,7 +65,8 @@
     "symfony/validator": "^7.4"
   },
   "suggest": {
-    "austral/admin-bundle": "The module of the domains and a list by domain for the entities filtered by domain (src/Bridge/Admin)"
+    "austral/admin-bundle": "The module of the domains and a list by domain for the entities filtered by domain (src/Bridge/Admin)",
+    "austral/seo-bundle": "The URL contexts of the domains: a URL by site and language (src/Bridge/Seo)"
   },
   "autoload": {
     "psr-4": {

@@ -118,3 +118,37 @@ The bridge is written for admin-bundle 4:
 | a module cloned by domain, `/pages/www.example.com` | a variant of the module, `/pages/{key of the domain}` (its id when the key cannot be a segment of a URL) |
 
 The route of the module (`/austral-admin/domain`) and its roles (`ROLE_DOMAIN`, `ROLE_DOMAIN_EDIT`...) do not change. The bookmarks of the lists by domain must be updated: the segment is the key of the domain, no longer its host. A user who is not root can no longer open a domain that is not a master domain.
+
+### Index and follow of the domains
+
+In the form of a domain (`DomainAdmin`), index and follow are now on by default, and a domain of a language can follow
+its master domain.
+
+Before:
+
+- a domain without setting showed the switches "index" and "follow" off, and saving the form wrote `false`;
+- a domain of a language had its own switches, saved `true` or `false`.
+
+After:
+
+- a domain that is not the domain of a language: the switches are on when the key is not saved;
+- a domain of a language: a choice "Same as the master domain" (default, saves `null`), "Yes" or "No".
+
+The domains of a language already saved keep their `true` or `false`: they do not follow the master domain. To make them
+follow it, open each domain of a language and choose "Same as the master domain".
+
+### URL contexts with seo-bundle
+
+With seo-bundle 4, the bridge `src/Bridge/Seo/` gives the URL contexts from the domains (see the
+[README](README.md#url-contexts-seo-bundle)). Two changes for the URLs:
+
+- as soon as a domain exists in the database, the `domainId` of the URLs is the id of the site (master domain), also
+  for the URLs of a domain of a language;
+- an enabled domain that is neither master, nor virtual, nor the domain of a language has no URL context: the objects
+  attached to it have no URL. Attach them to a master domain or to a domain of a language.
+
+Generate the URLs again after the upgrade, and after the creation of the first domain on a site that had none:
+
+```bash
+php bin/console austral:seo:generate
+```

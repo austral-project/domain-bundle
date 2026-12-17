@@ -100,6 +100,92 @@ final class DomainModuleTest extends AdminWebTestCase
     self::assertSame('main', $domain->getKeyname(), 'The key is kept.');
   }
 
+  /**
+   * A domain without SEO settings is indexed and followed (as the provider of the URL contexts of seo-bundle reads it):
+   * the switches are on.
+   */
+  public function testTheSwitchesIndexAndFollowAreOnWhenTheDomainHasNoSetting(): void
+  {
+    $domain = $this->domain('Main site', 'main');
+    $domain->setConfigKey('isFollow', null);
+    $this->doctrine()->flush();
+    $this->login('root');
+
+    $crawler = $this->client->request('GET', "/austral-admin/domain/{$domain->getId()}/edit");
+    self::assertResponseIsSuccessful();
+    self::assertSame('checked', $crawler->filter('input[name="form[isIndex]"]')->attr('checked'), 'No key: on.');
+    self::assertSame('checked', $crawler->filter('input[name="form[isFollow]"]')->attr('checked'), 'Key saved null: on.');
+
+    $form = $crawler->filter('form[name="form"]')->form();
+    $form['form[isIndex]']->untick();
+    // The choice of the domain of a language does not write the key of a site
+    $form['form[isFollowLanguage]']->select('2');
+    $this->client->submit($form);
+
+    self::assertResponseRedirects();
+    $domain = $this->reload($domain);
+    self::assertFalse($domain->getConfigKey('isIndex'));
+    self::assertTrue($domain->getConfigKey('isFollow'));
+  }
+
+  public function testTheSwitchOffIsKept(): void
+  {
+    $domain = $this->domain('Main site', 'main');
+    $domain->setConfigKey('isIndex', false);
+    $this->doctrine()->flush();
+    $this->login('root');
+
+    $crawler = $this->client->request('GET', "/austral-admin/domain/{$domain->getId()}/edit");
+    self::assertResponseIsSuccessful();
+    self::assertNull($crawler->filter('input[name="form[isIndex]"]')->attr('checked'));
+  }
+
+  /**
+   * The domain of a language chooses its index / follow: the one of the master domain (by default), yes or no.
+   */
+  public function testTheDomainOfALanguageChoosesIndexAndFollowOrTheOnesOfTheMaster(): void
+  {
+    $master = $this->domain('Main site', 'main');
+    $english = $this->languageDomain($master);
+    $this->login('root');
+
+    $crawler = $this->client->request('GET', "/austral-admin/domain/{$english->getId()}/edit");
+    self::assertResponseIsSuccessful();
+    foreach (['isIndexLanguage', 'isFollowLanguage'] as $field)
+    {
+      $radios = $crawler->filter("input[name=\"form[{$field}]\"]");
+      self::assertSame(['0', '1', '2'], $radios->each(static fn ($radio): string => (string) $radio->attr('value')));
+      self::assertSame('checked', $radios->eq(0)->attr('checked'), 'Same as the master domain by default.');
+    }
+    self::assertStringContainsString('Same as the master domain', $crawler->filter('form[name="form"]')->text());
+
+    $form = $crawler->filter('form[name="form"]')->form();
+    $form['form[isIndexLanguage]']->select('1');
+    $form['form[isFollowLanguage]']->select('2');
+    // The switch of a site does not write the key of the domain of a language
+    $form['form[isIndex]']->untick();
+    $this->client->submit($form);
+
+    self::assertResponseRedirects();
+    $english = $this->reload($english);
+    self::assertTrue($english->getConfigKey('isIndex'));
+    self::assertFalse($english->getConfigKey('isFollow'));
+
+    $crawler = $this->client->request('GET', "/austral-admin/domain/{$english->getId()}/edit");
+    self::assertSame('checked', $crawler->filter('input[name="form[isIndexLanguage]"][value="1"]')->attr('checked'));
+    self::assertSame('checked', $crawler->filter('input[name="form[isFollowLanguage]"][value="2"]')->attr('checked'));
+
+    $form = $crawler->filter('form[name="form"]')->form();
+    $form['form[isIndexLanguage]']->select('0');
+    $this->client->submit($form);
+
+    self::assertResponseRedirects();
+    $english = $this->reload($english);
+    self::assertArrayHasKey('isIndex', $english->getConfigKeys());
+    self::assertNull($english->getConfigKey('isIndex'), 'Same as the master domain: the key is saved null.');
+    self::assertFalse($english->getConfigKey('isFollow'));
+  }
+
   public function testTheDashboardCountsTheDomainsOfAMultiDomainSite(): void
   {
     $this->login('root');
@@ -113,6 +199,30 @@ final class DomainModuleTest extends AdminWebTestCase
     $crawler = $this->client->request('GET', '/austral-admin/');
     self::assertCount(1, $crawler->filter('.austral-admin-dashboard-block--domains'));
     self::assertStringContainsString('2', $crawler->filter('.austral-admin-dashboard-block--domains')->text());
+  }
+
+  /**
+   * A domain of the English language of a master domain.
+   */
+  private function languageDomain(Domain $master): Domain
+  {
+    $domain = $this->domain('English site', 'english', false);
+    $domain->setIsTranslate(true);
+    $domain->setMaster($master);
+    $domain->setLanguage('en');
+    $this->doctrine()->flush();
+    $this->domainsManagement()->reset();
+
+    return $domain;
+  }
+
+  private function reload(Domain $domain): Domain
+  {
+    $this->doctrine()->clear();
+    $domain = $this->doctrine()->getRepository(Domain::class)->find($domain->getId());
+    self::assertInstanceOf(Domain::class, $domain);
+
+    return $domain;
   }
 
   /**

@@ -28,6 +28,19 @@ First version of `austral/domain-bundle`: the domain management of http-bundle 3
   - `refresh()`: reloads the domains after a change, keeps the filter domain and detects the current domain again;
   - `reset()` (`kernel.reset`): forgets the domains and the current domain between two requests of a long-running worker.
 - Tests of the container, of `DomainsManagement`, `DomainAttachment` and of the listeners.
+- Bridge with seo-bundle 4 in `src/Bridge/Seo/`, loaded only when seo-bundle is installed (`config/bridge/seo.yaml`):
+  - `DomainUrlContextProvider`, alias of `Austral\SeoBundle\Context\UrlContextProviderInterface`: a site by enabled
+    master domain, a URL context by site and language, the domains of a language as contexts "site + language" with
+    their host, the virtual domain of `austral_http.env.current` as host, one URL by site for an object of every domain,
+    and a parent allowed only when it has a URL in every context of the object;
+  - SEO settings of a context (`isIndex`, `isFollow`, `seoTitleSuffix`, `seoTitleSuffixHomepage`): the key of the domain
+    of the language, then the key of the master domain, then `austral_seo.defaults`;
+  - labels of the contexts: the language with one site, the name of the site (and the language) with several sites;
+  - without domain in the database, the contexts of `SingleSiteUrlContextProvider` (run `austral:seo:generate` after
+    the creation of the first domain);
+  - `UrlContextProviderPass`: points the alias of the interface to `DomainUrlContextProvider` again when seo-bundle is
+    registered after domain-bundle.
+- `austral/seo-bundle` is suggested.
 
 ### Changed
 
@@ -46,6 +59,15 @@ First version of `austral/domain-bundle`: the domain management of http-bundle 3
 - `Domain::getName()` returns a string, empty when the domain has no name; `__toString()` and `getUrlParameterStatusName()` then return the host.
 - The XML namespace of the bundle configuration is `https://austral.dev/schema/dic/austral_domain`.
 - The admin bridge is loaded from the registered bundles, not from `config/bundles.php` of the application.
+- `DomainAdmin`, index and follow of a domain (seo-bundle):
+  - a domain that is not the domain of a language: the switches are on when the key is not saved (they were off, and
+    saving the form wrote `false`);
+  - a domain of a language: a choice in 3 states, "Same as the master domain" (default, saves `null`), "Yes" or "No"
+    (fields `isIndexLanguage` and `isFollowLanguage`, translation `choices.robots.master`).
+- **BREAKING** With seo-bundle, as soon as a domain exists in the database, the `domainId` of the URLs is the id of the
+  site (master domain), also for the URLs of a domain of a language. Run `austral:seo:generate`.
+- **BREAKING** With seo-bundle, an enabled domain that is neither master, nor virtual, nor the domain of a language has
+  no URL context: the objects attached to it have no URL.
 - **BREAKING** The admin bridge is written for admin-bundle 4:
   - the module is added by `prepend()` (`AdminModulesPrepender`); the parameters `austral_admin.modules.http_bundle`, `austral.admin.class.domain.class` and `austral.admin.modules.http_bundle.domain.enabled` of http-bundle 3.1 are not kept;
   - `DomainAdmin` and `DashboardListener` are in the `Austral\DomainBundle\Bridge\Admin` namespace (`Austral\HttpBundle\Admin\` and `Austral\HttpBundle\Listener\` in 3.1);

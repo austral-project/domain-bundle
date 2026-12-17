@@ -17,6 +17,8 @@ use Austral\DomainBundle\Tests\Fixtures\Admin\Entity\Domain;
 use Austral\DomainBundle\Tests\Fixtures\Admin\Entity\Group;
 use Austral\DomainBundle\Tests\Fixtures\Admin\Entity\Role;
 use Austral\DomainBundle\Tests\Fixtures\Admin\Entity\User;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
+use Symfony\Component\DomCrawler\Form;
 
 /**
  * The module "domain" of the bridge (DomainAdmin) and the block of the dashboard.
@@ -117,9 +119,9 @@ final class DomainModuleTest extends AdminWebTestCase
     self::assertSame('checked', $crawler->filter('input[name="form[isFollow]"]')->attr('checked'), 'Key saved null: on.');
 
     $form = $crawler->filter('form[name="form"]')->form();
-    $form['form[isIndex]']->untick();
+    $this->choice($form, 'form[isIndex]')->untick();
     // The choice of the domain of a language does not write the key of a site
-    $form['form[isFollowLanguage]']->select('2');
+    $this->choice($form, 'form[isFollowLanguage]')->select('2');
     $this->client->submit($form);
 
     self::assertResponseRedirects();
@@ -160,10 +162,10 @@ final class DomainModuleTest extends AdminWebTestCase
     self::assertStringContainsString('Same as the master domain', $crawler->filter('form[name="form"]')->text());
 
     $form = $crawler->filter('form[name="form"]')->form();
-    $form['form[isIndexLanguage]']->select('1');
-    $form['form[isFollowLanguage]']->select('2');
+    $this->choice($form, 'form[isIndexLanguage]')->select('1');
+    $this->choice($form, 'form[isFollowLanguage]')->select('2');
     // The switch of a site does not write the key of the domain of a language
-    $form['form[isIndex]']->untick();
+    $this->choice($form, 'form[isIndex]')->untick();
     $this->client->submit($form);
 
     self::assertResponseRedirects();
@@ -176,7 +178,7 @@ final class DomainModuleTest extends AdminWebTestCase
     self::assertSame('checked', $crawler->filter('input[name="form[isFollowLanguage]"][value="2"]')->attr('checked'));
 
     $form = $crawler->filter('form[name="form"]')->form();
-    $form['form[isIndexLanguage]']->select('0');
+    $this->choice($form, 'form[isIndexLanguage]')->select('0');
     $this->client->submit($form);
 
     self::assertResponseRedirects();
@@ -214,6 +216,17 @@ final class DomainModuleTest extends AdminWebTestCase
     $this->domainsManagement()->reset();
 
     return $domain;
+  }
+
+  /**
+   * The checkbox or the radio buttons of a field of the form.
+   */
+  private function choice(Form $form, string $name): ChoiceFormField
+  {
+    $field = $form[$name];
+    self::assertInstanceOf(ChoiceFormField::class, $field);
+
+    return $field;
   }
 
   private function reload(Domain $domain): Domain

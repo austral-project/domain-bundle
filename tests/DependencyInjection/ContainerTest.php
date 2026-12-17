@@ -445,7 +445,7 @@ final class ContainerTest extends TestCase
    * seo-bundle when it is registered.
    *
    * @param list<array<string, mixed>> $configs
-   * @param 'first'|'last'|null   $seoBundle Registered before or after domain-bundle, or not registered
+   * @param 'first'|'last'|null        $seoBundle Registered before or after domain-bundle, or not registered
    */
   private static function loadExtension(array $configs = [], bool $withAdmin = false, ?string $seoBundle = null): ContainerBuilder
   {
@@ -519,7 +519,7 @@ final class ContainerTest extends TestCase
 
   /**
    * @param list<array<string, mixed>> $configs
-   * @param 'first'|'last'|null   $seoBundle
+   * @param 'first'|'last'|null        $seoBundle
    */
   private function compiledContainer(array $configs = [], bool $withAdmin = false, bool $publicServices = true, ?string $seoBundle = null): ContainerBuilder
   {

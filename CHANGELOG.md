@@ -41,6 +41,13 @@ First version of `austral/domain-bundle`: the domain management of http-bundle 3
   - `UrlContextProviderPass`: points the alias of the interface to `DomainUrlContextProvider` again when seo-bundle is
     registered after domain-bundle.
 - `austral/seo-bundle` is suggested.
+- `Services\DomainRedirectResolver` (`austral.domain.redirect_resolver`): `resolve(Request): ?DomainRedirect` tells whether
+  a request must be redirected because of its host (the redirection of the domains of website-bundle 3.1, which now
+  calls it). An unknown host gets a 301 to the master domain with the path of the request (only the slug in 3.1), or a
+  404 when the database has several domains and no master; a domain with a redirect url gets a 301 to this url, followed
+  by the path when `redirectWithUri` is set. The redirect url of the domain of the host is used, also for a virtual
+  domain, and a redirect url that is not an absolute http(s) url is ignored. No listener: the bundle that serves the
+  pages calls it. `Services\DomainRedirect`: the answer (`url`, `statusCode`, `isNotFound()`).
 
 ### Changed
 
@@ -83,6 +90,7 @@ First version of `austral/domain-bundle`: the domain management of http-bundle 3
 - `resolveDomainId('current')` (`getReelDomainId()` in 3.1) no longer fails without current domain: it returns the master domain.
 - An entity whose children reference it again (a cycle) is attached once, instead of an infinite recursion.
 - `EntityManagerListener` no longer fails when the route of a duplicate gives an unknown domain, and stores the id of the master domain when the route gives its keyname (`master`).
+- `FilterByDomainTrait` maps `domainId` to the column `domain_id` again, as the trait of http-bundle 3.1: the 4.x trait used the column `domainId`, which renamed the column of the existing tables.
 
 ### Removed
 

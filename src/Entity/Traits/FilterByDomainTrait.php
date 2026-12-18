@@ -19,7 +19,9 @@ use Austral\EntityBundle\Entity\Entity;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Austral Translate Entity Social Network Trait.
+ * Austral Filter By Domain Trait.
+ *
+ * The domain of an entity filtered by domain (FilterByDomainInterface): the column domain_id, as in 3.1 (http-bundle).
  *
  * @template T of object
  *
@@ -34,7 +36,7 @@ trait FilterByDomainTrait
   /**
    * @var string|null
    */
-  #[ORM\Column(name: 'domainId', type: 'string', length: 255, nullable: true)]
+  #[ORM\Column(name: 'domain_id', type: 'string', length: 255, nullable: true)]
   protected ?string $domainId = null;
 
   /**

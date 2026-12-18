@@ -82,6 +82,38 @@ final class Menu
 
 In a command, there is no request: set the domain to process with `setCurrentDomain()`.
 
+### Redirections of the domains
+
+`DomainRedirectResolver` (`austral.domain.redirect_resolver`) tells whether a request must be redirected because of its
+host. It does nothing by itself: the bundle that serves the pages (website-bundle) calls it on its own requests.
+
+| Host of the request | Answer |
+|---------------------|--------|
+| Enabled domain (also a virtual domain or a language domain) without redirect url | `null`: the request is served |
+| Domain with a redirect url | 301 to the redirect url (without its trailing `/`), followed by the path of the request when `redirectWithUri` is set |
+| Unknown host, with a master domain | 301 to `scheme://host` of the master domain, followed by the path of the request |
+| Unknown host, several domains and no master domain | 404 |
+| Unknown host, one domain or none, and no master domain | `null` |
+
+The target comes from the domains of the database, never from the host of the request. The path is
+`Request::getPathInfo()` (the query string is not kept). A redirect url that is not an absolute `http` or `https` URL
+is ignored.
+
+```php
+use Austral\DomainBundle\Services\DomainRedirectResolver;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+if ($redirect = $this->domainRedirectResolver->resolve($request))
+{
+  if ($redirect->isNotFound())
+  {
+    throw new NotFoundHttpException(sprintf('Domain "%s" not found.', $request->getHost()));
+  }
+  $event->setResponse(new RedirectResponse($redirect->url, $redirect->statusCode));
+}
+```
+
 ### Entities filtered by domain
 
 ```php

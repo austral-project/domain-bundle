@@ -37,6 +37,7 @@ use Austral\DomainBundle\Listener\EntityManagerListener;
 use Austral\DomainBundle\Listener\EntityMappingListener;
 use Austral\DomainBundle\Listener\RequestListener;
 use Austral\DomainBundle\Services\DomainAttachment;
+use Austral\DomainBundle\Services\DomainRedirectResolver;
 use Austral\DomainBundle\Services\DomainsManagement;
 use Austral\DomainBundle\Tests\Fixtures\TestDomain;
 use Austral\EntityBundle\EntityManager\EntityManager;
@@ -99,6 +100,7 @@ final class ContainerTest extends TestCase
    */
   private const array PUBLIC_ALIASES = [
     'austral.domain.management' => DomainsManagement::class,
+    'austral.domain.redirect_resolver' => DomainRedirectResolver::class,
     'austral.entity_manager.domain' => DomainEntityManager::class,
   ];
 
@@ -290,6 +292,17 @@ final class ContainerTest extends TestCase
     self::assertSame([], $container->findTaggedServiceIds('doctrine.event_subscriber'));
   }
 
+  /**
+   * The resolver does nothing by itself: the bundle that serves the pages calls it.
+   */
+  public function testTheRedirectResolverListensToNoEvent(): void
+  {
+    $definition = self::loadExtension()->getDefinition(DomainRedirectResolver::class);
+
+    self::assertSame([], $definition->getTags());
+    self::assertEquals(new Reference(DomainsManagement::class), $definition->getArgument('$domainsManagement'));
+  }
+
   public function testTheStateIsResetBetweenTwoRequests(): void
   {
     $container = self::loadExtension();
@@ -412,6 +425,7 @@ final class ContainerTest extends TestCase
     $services = [
       DomainsManagement::class,
       DomainAttachment::class,
+      DomainRedirectResolver::class,
       DomainEntityManager::class,
       DomainCacheContext::class,
       RequestListener::class,

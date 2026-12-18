@@ -14,6 +14,14 @@ services:
     alias:  Austral\DomainBundle\Services\DomainsManagement
     public: true
 
+  ##### Redirection of the requests by host (called by the bundle that serves the pages, no listener)
+  Austral\DomainBundle\Services\DomainRedirectResolver:
+    arguments:
+      $domainsManagement: '@Austral\DomainBundle\Services\DomainsManagement'
+  austral.domain.redirect_resolver:
+    alias:  Austral\DomainBundle\Services\DomainRedirectResolver
+    public: true
+
   Austral\DomainBundle\Services\DomainAttachment:
     arguments:
       $mapping:           '@austral.entity.mapping'

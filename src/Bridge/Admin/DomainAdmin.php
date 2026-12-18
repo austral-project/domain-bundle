@@ -24,6 +24,7 @@ use Austral\FilterBundle\Filter\SearchFilter;
 use Austral\FormBundle\Field\ChoiceField;
 use Austral\FormBundle\Field\EntityField;
 use Austral\FormBundle\Field\SelectField;
+use Austral\FormBundle\Field\SwitcherField;
 use Austral\FormBundle\Field\SwitchField;
 use Austral\FormBundle\Field\TextField;
 use Austral\FormBundle\Field\UploadField;
@@ -140,7 +141,7 @@ class DomainAdmin extends Admin
       ->add(TextField::create('keyname', ['visible' => $isRoot, 'auto_constraints' => false, 'form_options' => ['empty_data' => '']]));
 
     $mapper->addFieldset('right', false, Fieldset::POSITION_RIGHT)
-      ->add(ChoiceField::create('isEnabled', [
+      ->add(SwitcherField::create('isEnabled', [
         'choices.status.no' => ['value' => false, 'colors' => [
           'backgroundHighlight' => 'var(--color-2-10)',
           'colorChecked' => 'var(--color-2-md)',
@@ -151,7 +152,7 @@ class DomainAdmin extends Admin
           'colorChecked' => 'var(--others-info-succes-sg)',
           'colorHover' => 'var(--others-info-succes-sg)',
         ]],
-      ], ['direction' => ChoiceField::DIRECTION_VERTICAL]));
+      ]));
 
     $mapper->addFieldset('generalInformation', 'fieldset.generalInformation')
       ->add($this->requiredText('name', ['label' => 'fields.nameDomain.entitled']))
@@ -259,7 +260,7 @@ class DomainAdmin extends Admin
       ->end()
       ->addGroup('redirect', 'groups.redirect')
         ->add(TextField::create('redirectUrl'))
-        ->add(ChoiceField::create('redirectWithUri', [
+        ->add(SwitcherField::create('redirectWithUri', [
           'choices.status.no' => ['value' => false, 'colors' => [
             'backgroundHighlight' => 'var(--color-2-10)',
             'colorChecked' => 'var(--color-2-md)',
@@ -270,7 +271,7 @@ class DomainAdmin extends Admin
             'colorChecked' => 'var(--others-info-succes-sg)',
             'colorHover' => 'var(--others-info-succes-sg)',
           ]],
-        ], ['direction' => ChoiceField::DIRECTION_VERTICAL]))
+        ]))
       ->end();
   }
 

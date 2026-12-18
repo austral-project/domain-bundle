@@ -18,3 +18,21 @@ dashboard:
                       one   { Domaine }
                       other { Domaines }
                   }
+
+domain_unattached:
+  flash:
+    reassigned: >-
+                {count, plural,
+                    one   {# élément rattaché à {domain}.}
+                    other {# éléments rattachés à {domain}.}
+                }
+    removed: >-
+             {count, plural,
+                 one   {Domaine supprimé retiré de # élément.}
+                 other {Domaine supprimé retiré de # éléments.}
+             }
+  more: >-
+        {count, plural,
+            one   {Et # autre élément (rattachez d'abord ceux-ci).}
+            other {Et # autres éléments (rattachez d'abord ceux-ci).}
+        }

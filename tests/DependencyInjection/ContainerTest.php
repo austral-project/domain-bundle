@@ -14,6 +14,11 @@ declare(strict_types=1);
 namespace Austral\DomainBundle\Tests\DependencyInjection;
 
 use Austral\AdminBundle\DependencyInjection\AustralAdminExtension;
+use Austral\AdminBundle\Module\ModuleFactory;
+use Austral\AdminBundle\Module\ModuleRegistry;
+use Austral\AdminBundle\Routing\AdminUrlGenerator;
+use Austral\AdminBundle\Security\CsrfGuard;
+use Austral\AdminBundle\Security\ModuleAccess;
 use Austral\CacheBundle\AustralCacheBundle;
 use Austral\CacheBundle\Cache\ResultCache;
 use Austral\CacheBundle\DependencyInjection\AustralCacheExtension;
@@ -25,6 +30,8 @@ use Austral\DomainBundle\Bridge\Admin\AdminDomainListener;
 use Austral\DomainBundle\Bridge\Admin\DashboardListener;
 use Austral\DomainBundle\Bridge\Admin\DomainAdmin;
 use Austral\DomainBundle\Bridge\Admin\DomainVariantProvider;
+use Austral\DomainBundle\Bridge\Admin\UnattachedAccess;
+use Austral\DomainBundle\Bridge\Admin\UnattachedAdmin;
 use Austral\DomainBundle\Bridge\Seo\DomainUrlContextProvider;
 use Austral\DomainBundle\Cache\DomainCacheContext;
 use Austral\DomainBundle\Command\DomainAttachementMigrateCommand;
@@ -37,6 +44,7 @@ use Austral\DomainBundle\Listener\EntityManagerListener;
 use Austral\DomainBundle\Listener\EntityMappingListener;
 use Austral\DomainBundle\Listener\RequestListener;
 use Austral\DomainBundle\Services\DomainAttachment;
+use Austral\DomainBundle\Services\DomainReassignment;
 use Austral\DomainBundle\Services\DomainRedirectResolver;
 use Austral\DomainBundle\Services\DomainsManagement;
 use Austral\DomainBundle\Tests\Fixtures\TestDomain;
@@ -59,6 +67,7 @@ use Doctrine\ORM\Tools\ResolveTargetEntityListener;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\EventDispatcher\EventDispatcher;
@@ -93,6 +102,11 @@ final class ContainerTest extends TestCase
     'security.authorization_checker' => AuthorizationCheckerInterface::class,
     'translator' => TranslatorInterface::class,
     'austral.entity_file.link.generator' => Generator::class,
+    ModuleRegistry::class => ModuleRegistry::class,
+    ModuleFactory::class => ModuleFactory::class,
+    AdminUrlGenerator::class => AdminUrlGenerator::class,
+    CsrfGuard::class => CsrfGuard::class,
+    ModuleAccess::class => ModuleAccess::class,
   ];
 
   /**
@@ -180,6 +194,66 @@ final class ContainerTest extends TestCase
     self::assertSame(DomainAdmin::class, $module['class']);
     self::assertSame('austral.entity_manager.domain', $module['entity_manager']);
     self::assertSame('domain', $module['route']);
+
+    // Page module domain/unattached, child of the domains: its roles follow its path (ROLE_DOMAIN_UNATTACHED...)
+    $child = $module['children']['unattached'] ?? null;
+    self::assertIsArray($child);
+    self::assertSame(UnattachedAdmin::class, $child['class']);
+    self::assertSame('unattached', $child['route']);
+    self::assertArrayNotHasKey('entity_manager', $child, 'A page module.');
+    self::assertSame(['index' => 'index', UnattachedAdmin::ACTION_REASSIGN => 'reassign'], $child['actions']);
+  }
+
+  /**
+   * The page of the elements to attach (UnattachedAdmin), its service (DomainReassignment) and the alert of the
+   * dashboard (DashboardListener and its new arguments).
+   */
+  public function testTheElementsToAttach(): void
+  {
+    $withoutAdmin = self::loadExtension();
+    self::assertTrue($withoutAdmin->hasDefinition(DomainReassignment::class), 'The service does not need admin-bundle.');
+    self::assertFalse($withoutAdmin->hasDefinition(UnattachedAdmin::class));
+
+    $container = self::loadExtension(withAdmin: true);
+    $reassignment = $container->getDefinition(DomainReassignment::class);
+    self::assertFalse($reassignment->isPublic());
+    self::assertSame([['method' => 'reset']], $reassignment->getTag('kernel.reset'));
+    self::assertEquals(new Reference('austral.entity.mapping'), $reassignment->getArgument('$mapping'));
+    self::assertEquals(new Reference(DomainsManagement::class), $reassignment->getArgument('$domainsManagement'));
+    self::assertEquals(new Reference(DomainEntityManager::class), $reassignment->getArgument('$domainEntityManager'));
+    self::assertEquals(new Reference('austral.entity_manager'), $reassignment->getArgument('$entityManager'), 'The entity manager of entity-bundle: its events are dispatched.');
+    self::assertEquals(new Reference('event_dispatcher'), $reassignment->getArgument('$eventDispatcher'));
+
+    // The rights by type (LIST / EDIT of the admin modules of the type, ROLE_ROOT without module)
+    self::assertFalse($withoutAdmin->hasDefinition(UnattachedAccess::class));
+    $access = $container->getDefinition(UnattachedAccess::class);
+    self::assertFalse($access->isPublic());
+    self::assertEquals(new Reference(ModuleRegistry::class), $access->getArgument('$modules'));
+    self::assertEquals(new Reference(ModuleAccess::class), $access->getArgument('$moduleAccess'));
+    self::assertEquals(new Reference('security.authorization_checker'), $access->getArgument('$authorizationChecker'));
+
+    $admin = $container->getDefinition(UnattachedAdmin::class);
+    self::assertTrue($admin->hasTag('austral.admin'));
+    self::assertEquals(new Reference(DomainReassignment::class), $admin->getArgument('$reassignment'));
+    self::assertEquals(new Reference(UnattachedAccess::class), $admin->getArgument('$access'));
+    self::assertEquals(new Reference(CsrfGuard::class), $admin->getArgument('$csrf'));
+
+    $dashboard = $container->getDefinition(DashboardListener::class);
+    self::assertEquals(new Reference(DomainsManagement::class), $dashboard->getArgument('$domainsManagement'));
+    self::assertEquals(new Reference(DomainReassignment::class), $dashboard->getArgument('$reassignment'));
+    self::assertEquals(new Reference(UnattachedAccess::class), $dashboard->getArgument('$access'));
+    self::assertEquals(new Reference('logger', ContainerInterface::IGNORE_ON_INVALID_REFERENCE), $dashboard->getArgument('$logger'), 'Optional logger.');
+    self::assertEquals(new Reference(ModuleRegistry::class), $dashboard->getArgument('$modules'));
+    self::assertEquals(new Reference(ModuleAccess::class), $dashboard->getArgument('$moduleAccess'));
+    self::assertEquals(new Reference(AdminUrlGenerator::class), $dashboard->getArgument('$urls'));
+
+    $compiled = $this->compiledContainer(withAdmin: true);
+    $listener = $compiled->get(DashboardListener::class);
+    self::assertInstanceOf(DashboardListener::class, $listener);
+    self::assertSame($compiled->get(DomainReassignment::class), self::property($listener, 'reassignment'));
+    self::assertSame($compiled->get(DomainReassignment::class), self::property($compiled->get(UnattachedAdmin::class), 'reassignment'), 'One service.');
+    self::assertInstanceOf(UnattachedAccess::class, self::property($listener, 'access'));
+    self::assertSame(self::property($listener, 'access'), self::property($compiled->get(UnattachedAdmin::class), 'access'), 'One service.');
   }
 
   public function testOnlyTheDocumentedAliasesArePublic(): void
@@ -309,6 +383,7 @@ final class ContainerTest extends TestCase
 
     self::assertSame([['method' => 'reset']], $container->getDefinition(DomainsManagement::class)->getTag('kernel.reset'));
     self::assertSame([['method' => 'reset']], $container->getDefinition(DomainAttachment::class)->getTag('kernel.reset'));
+    self::assertSame([['method' => 'reset']], $container->getDefinition(DomainReassignment::class)->getTag('kernel.reset'));
   }
 
   public function testTheCommandIsRegisteredWithItsNameAndTheEventDispatcher(): void
@@ -434,10 +509,13 @@ final class ContainerTest extends TestCase
       EntityMappingListener::class,
       EntityManagerListener::class,
       DomainAttachementMigrateCommand::class,
+      DomainReassignment::class,
     ];
     if ($withAdmin)
     {
       $services[] = DomainAdmin::class;
+      $services[] = UnattachedAdmin::class;
+      $services[] = UnattachedAccess::class;
       $services[] = DomainVariantProvider::class;
       $services[] = AdminDomainListener::class;
       $services[] = DashboardListener::class;
@@ -562,6 +640,11 @@ final class ContainerTest extends TestCase
       $container->set('security.authorization_checker', $this->createStub(AuthorizationCheckerInterface::class));
       $container->set('translator', $this->createStub(TranslatorInterface::class));
       $container->set('austral.entity_file.link.generator', new \ReflectionClass(Generator::class)->newInstanceWithoutConstructor());
+      // Final classes of admin-bundle: only stored by the services of the bridge
+      foreach ([ModuleRegistry::class, ModuleFactory::class, AdminUrlGenerator::class, CsrfGuard::class, ModuleAccess::class] as $class)
+      {
+        $container->set($class, new \ReflectionClass($class)->newInstanceWithoutConstructor());
+      }
     }
 
     return $container;

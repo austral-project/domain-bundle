@@ -112,7 +112,9 @@ final class DomainVariantProvider implements ModuleVariantProviderInterface
         // Entities saved before the master domain existed are attached to "master".
         $ids[] = DomainsManagement::DOMAIN_ID_MASTER;
       }
-      yield $this->variant($this->key($domain, $keys), $domain->getName() ?: $id, $id, $ids, $this->image($domain));
+      // Entities without domain (domainId NULL, saved by 3.1 before the domains) belong to the master domain, as on the
+      // website: they are listed and changed in its variant
+      yield $this->variant($this->key($domain, $keys), $domain->getName() ?: $id, $id, $ids, $this->image($domain), $id === $masterId);
     }
     // "All the domains" means something with several domains only.
     if (\count($domains) > 1 && true === self::domainFilter($module->getEntityClass())?->forAllDomainEnabled)
@@ -126,18 +128,20 @@ final class DomainVariantProvider implements ModuleVariantProviderInterface
    * @param string       $key
    * @param string       $name
    * @param string       $domainId
-   * @param list<string> $ids      Values of domainId shown in the list
+   * @param list<string> $ids           Values of domainId shown in the list
    * @param string|null  $image
+   * @param bool         $withoutDomain The entities without domain (domainId NULL) are shown too
    *
    * @return ModuleVariant
    */
-  private function variant(string $key, string $name, string $domainId, array $ids, ?string $image): ModuleVariant
+  private function variant(string $key, string $name, string $domainId, array $ids, ?string $image, bool $withoutDomain = false): ModuleVariant
   {
     return new ModuleVariant(
       $key,
       $name,
-      static function (QueryBuilder $queryBuilder, string $alias) use ($ids): void {
-        $queryBuilder->andWhere("{$alias}.domainId IN (:austral_domain_ids)")->setParameter('austral_domain_ids', $ids);
+      static function (QueryBuilder $queryBuilder, string $alias) use ($ids, $withoutDomain): void {
+        $condition = "{$alias}.domainId IN (:austral_domain_ids)";
+        $queryBuilder->andWhere($withoutDomain ? "({$condition} OR {$alias}.domainId IS NULL)" : $condition)->setParameter('austral_domain_ids', $ids);
       },
       static function (object $object) use ($domainId): void {
         if ($object instanceof FilterByDomainInterface)

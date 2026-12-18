@@ -5,6 +5,9 @@ pages:
     domain:
       singular:                                 Domain
       plural:                                   Domains
+    domainUnattached:
+      singular:                                 Unattached element
+      plural:                                   Unattached elements
 
 domains:
   forAll:                                       All the domains
@@ -79,3 +82,33 @@ fields:
     information:                                'Example: - My site'
   updated:
     entitled:                                   Updated
+
+domain_unattached:
+  help:                                         "Elements whose domain does not exist anymore (domain deleted). Choose the elements and the site to attach them to: their sub-elements are attached with them."
+  help_multi:                                   "Elements whose domain does not exist anymore (domain deleted), and elements without domain (saved before the domains): with several sites, they are counted in the main site. Choose the elements and the site to attach them to: their sub-elements are attached with them."
+  help_several:                                 "Elements of several domains with a domain that does not exist anymore: replace it by the domain chosen, or remove it from their list."
+  empty:                                        Every element is attached to a domain.
+  without_domain:                               Without domain
+  unknown_domain:                               "Deleted domain (%id%)"
+  master:                                       Main domain
+  edit:                                         Edit
+  target:                                       Attach to
+  submit:                                       Apply to the selection
+  mode:                                         Action
+  modes:
+    replace:                                    Replace the deleted domain by the domain chosen
+    remove:                                     Remove the deleted domain
+  refusals:
+    empty_domains:                              "\"%name%\" would have no domain anymore: choose to replace the deleted domain."
+  confirm:                                      Change the domain of the elements chosen and of their sub-elements?
+  confirm_several:                              Apply the action chosen to the deleted domains of the elements chosen?
+  dashboard:
+    entitled:                                   Elements are not attached to a domain.
+    link:                                       See the elements to attach
+  flash:
+    empty:                                      No element was chosen.
+    invalid:                                    The domain chosen is not valid for these elements.
+    none:                                       The elements chosen do not exist anymore or are already attached to a domain.
+    refused:                                    "Nothing was attached:"
+    no_domain:                                  Choose a domain.
+    too_many:                                   "Choose %max% elements at most at once."

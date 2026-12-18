@@ -371,6 +371,76 @@ final class DomainsManagementTest extends TestCase
   }
 
   /**
+   * withFilterDomainId(): the callback runs with the filter domain given, its result is returned, the filter domain is
+   * put back after.
+   */
+  public function testWithFilterDomainIdPutsTheFilterDomainBack(): void
+  {
+    $other = TestDomain::create('b-id', 'www.b.test');
+    $this->database(TestDomain::create('m-id', 'www.a.test', true), $other);
+    $management = $this->management();
+
+    $result = $management->withFilterDomainId('b-id', static function () use ($management, $other): string {
+      self::assertSame('b-id', $management->getFilterDomainId());
+      self::assertSame($other, $management->getFilterDomain());
+
+      return 'result';
+    });
+
+    self::assertSame('result', $result);
+    self::assertSame('m-id', $management->getFilterDomainId());
+  }
+
+  /**
+   * A filter domain that was not set stays not set: after a refresh, it is the master domain read again.
+   */
+  public function testWithFilterDomainIdKeepsAFilterDomainNotSet(): void
+  {
+    $this->database(TestDomain::create('m-id', 'www.a.test', true), TestDomain::create('b-id', 'www.b.test'));
+    $management = $this->management();
+
+    $management->withFilterDomainId('b-id', static fn (): null => null);
+    $this->database(TestDomain::create('n-id', 'www.n.test', true));
+    $management->refresh();
+
+    self::assertSame('n-id', $management->getFilterDomainId(), 'Not set: the new master domain.');
+  }
+
+  public function testWithFilterDomainIdKeepsAFilterDomainSet(): void
+  {
+    $this->database(TestDomain::create('m-id', 'www.a.test', true), TestDomain::create('b-id', 'www.b.test'));
+    $management = $this->management();
+    $management->setFilterDomainId('b-id');
+
+    $management->withFilterDomainId('m-id', static fn (): null => null);
+    self::assertSame('b-id', $management->getFilterDomainId());
+    $this->database(TestDomain::create('n-id', 'www.n.test', true), TestDomain::create('b-id', 'www.b.test'));
+    $management->refresh();
+
+    self::assertSame('b-id', $management->getFilterDomainId(), 'Still set.');
+  }
+
+  public function testWithFilterDomainIdPutsTheFilterDomainBackOnException(): void
+  {
+    $this->database(TestDomain::create('m-id', 'www.a.test', true), TestDomain::create('b-id', 'www.b.test'));
+    $management = $this->management();
+
+    // The callback always throws: PHPStan infers it as never, so no self::fail() after the call (unreachable)
+    try
+    {
+      $management->withFilterDomainId('b-id', static function (): void {
+        throw new \RuntimeException('Callback failed.');
+      });
+    }
+    catch (\RuntimeException $exception)
+    {
+      self::assertSame('Callback failed.', $exception->getMessage());
+    }
+
+    self::assertSame('m-id', $management->getFilterDomainId());
+  }
+
+  /**
    * @return iterable<string, array{bool}>
    */
   public static function withResultCache(): iterable

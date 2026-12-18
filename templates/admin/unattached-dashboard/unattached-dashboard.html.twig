@@ -1,0 +1,17 @@
+{#
+ # This file is part of the Austral Domain Bundle package.
+ #
+ # (c) Austral <support@austral.dev>
+ #
+ # Block "domains_unattached" of the dashboard of admin-bundle (DashboardListener): elements are not attached to a
+ # domain (no number: DomainReassignment::exists() stops at the first one). Variables: url (module domain/unattached),
+ # picto.
+ #}
+{%- trans_default_domain 'austral' -%}
+<div class="austral-domain-dashboard-unattached" role="status">
+  <twig:Austral:Picto name="austral-picto/circle-alert"/>
+  <twig:Austral:Text value="{{ 'domain_unattached.dashboard.entitled'|trans({}, 'austral') }}"/>
+  <twig:Austral:Button htmlTag="a" href="{{ url }}" theme="outline" size="sm" entitled="{{ 'domain_unattached.dashboard.link'|trans({}, 'austral') }}">
+    <twig:block name="picto"><twig:Austral:Picto name="{{ picto ?? 'austral-picto/link' }}"/></twig:block>
+  </twig:Austral:Button>
+</div>

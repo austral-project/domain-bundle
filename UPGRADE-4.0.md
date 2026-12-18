@@ -119,6 +119,19 @@ The bridge is written for admin-bundle 4:
 
 The route of the module (`/austral-admin/domain`) and its roles (`ROLE_DOMAIN`, `ROLE_DOMAIN_EDIT`...) do not change. The bookmarks of the lists by domain must be updated: the segment is the key of the domain, no longer its host. A user who is not root can no longer open a domain that is not a master domain.
 
+### Elements without domain or of a deleted domain
+
+The entities saved by 3.1 before the domains have no domain (`domain_id` `NULL`). They belong to the main master
+domain, the first domain `isMaster` by position: on the website, and in the admin, where the variant of the master
+domain lists them too.
+
+On a site with several master domains (several sites), or after a domain was deleted, open the new admin page
+"Unattached elements" (module `domain/unattached`, child of the module `domain`): it lists these elements and attaches
+them, with their branch, to their site (see the [README](README.md#unattached-elements)). Give its roles to the groups
+that use it: `ROLE_DOMAIN_UNATTACHED` (the page and the alert of the dashboard) and `ROLE_DOMAIN_UNATTACHED_REASSIGN`
+(reattach). A user also needs the right to list, and to edit, one of the admin modules of the entity; the elements of
+an entity without admin module are shown to `ROLE_ROOT` only.
+
 ### Index and follow of the domains
 
 In the form of a domain (`DomainAdmin`), index and follow are now on by default, and a domain of a language can follow

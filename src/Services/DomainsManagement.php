@@ -379,6 +379,39 @@ class DomainsManagement implements ResetInterface
   }
 
   /**
+   * withFilterDomainId
+   * Runs a callback with another filter domain, then puts the filter domain back as it was, in every case (exception
+   * included): its value, and whether it was set by setFilterDomainId() (a filter domain not set stays the master
+   * domain of the next loading). Used by DomainReassignment, whose flush attaches the children without domain to the
+   * domain chosen (DomainAttachment).
+   *
+   * @template R
+   *
+   * @param string        $filterDomainId
+   * @param \Closure(): R $callback
+   *
+   * @return R
+   *
+   * @throws \Throwable when the callback fails (the filter domain is put back first)
+   */
+  public function withFilterDomainId(string $filterDomainId, \Closure $callback): mixed
+  {
+    $this->load();
+    $previousId = $this->filterDomainId;
+    $previousDefined = $this->filterDomainIdDefined;
+    $this->setFilterDomainId($filterDomainId);
+    try
+    {
+      return $callback();
+    }
+    finally
+    {
+      $this->filterDomainId = $previousId;
+      $this->filterDomainIdDefined = $previousDefined;
+    }
+  }
+
+  /**
    * @return DomainInterface<T>|null
    */
   public function getFilterDomain(): ?DomainInterface

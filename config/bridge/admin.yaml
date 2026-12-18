@@ -8,6 +8,28 @@ services:
     tags:
       - { name: austral.admin }
 
+  # Rights by type of element of the module domain/unattached (LIST / EDIT of the admin modules of the type, ROLE_ROOT
+  # without module)
+  Austral\DomainBundle\Bridge\Admin\UnattachedAccess:
+    arguments:
+      $modules:               '@Austral\AdminBundle\Module\ModuleRegistry'
+      $moduleAccess:          '@Austral\AdminBundle\Security\ModuleAccess'
+      $authorizationChecker:  '@security.authorization_checker'
+
+  # Page module domain/unattached: the elements not attached to a domain, their reassignment (POST + CSRF)
+  Austral\DomainBundle\Bridge\Admin\UnattachedAdmin:
+    arguments:
+      $reassignment:          '@Austral\DomainBundle\Services\DomainReassignment'
+      $domainsManagement:     '@Austral\DomainBundle\Services\DomainsManagement'
+      $access:                '@Austral\DomainBundle\Bridge\Admin\UnattachedAccess'
+      $modules:               '@Austral\AdminBundle\Module\ModuleRegistry'
+      $moduleFactory:         '@Austral\AdminBundle\Module\ModuleFactory'
+      $urls:                  '@Austral\AdminBundle\Routing\AdminUrlGenerator'
+      $csrf:                  '@Austral\AdminBundle\Security\CsrfGuard'
+      $translator:            '@translator'
+    tags:
+      - { name: austral.admin }
+
   ##### Variants: a list by domain for the entities filtered by domain
   Austral\DomainBundle\Bridge\Admin\DomainVariantProvider:
     arguments:
@@ -25,8 +47,15 @@ services:
       # After HttpAdminEventSubscriber::onRequest() (priority 1024), which resolves the module
       - { name: kernel.event_listener, event: austral.event.http.request, method: onRequest, priority: 1023 }
 
+  # Number of domains, alert when elements are not attached to a domain
   Austral\DomainBundle\Bridge\Admin\DashboardListener:
     arguments:
       $domainsManagement:     '@Austral\DomainBundle\Services\DomainsManagement'
+      $reassignment:          '@Austral\DomainBundle\Services\DomainReassignment'
+      $access:                '@Austral\DomainBundle\Bridge\Admin\UnattachedAccess'
+      $modules:               '@Austral\AdminBundle\Module\ModuleRegistry'
+      $moduleAccess:          '@Austral\AdminBundle\Security\ModuleAccess'
+      $urls:                  '@Austral\AdminBundle\Routing\AdminUrlGenerator'
+      $logger:                '@?logger'
     tags:
       - { name: kernel.event_listener, event: austral.admin.dashboard, method: dashboard }

@@ -82,6 +82,20 @@ final class Menu
 
 In a command, there is no request: set the domain to process with `setCurrentDomain()`.
 
+**Several master domains.** A site is a master domain: with several master domains, there are several sites. The first
+enabled domain `isMaster` by position is the main master domain: the one of `getDomainMaster()` and of the id `master`,
+and the one of the entities without domain (`domainId` `NULL`, saved by 3.1 before the domains). On a site with several
+master domains, attach these entities to their site in the admin, see [Unattached elements](#unattached-elements).
+
+**Filter domain.** `withFilterDomainId()` runs a callback with another filter domain, then puts the filter domain back
+as it was (its value, and whether it was set by `setFilterDomainId()`), also when the callback throws:
+
+```php
+$domainsManagement->withFilterDomainId($domainId, function () use ($entityManager): void {
+  $entityManager->flush(); // DomainAttachment attaches the new entities without domain to $domainId
+});
+```
+
 ### Redirections of the domains
 
 `DomainRedirectResolver` (`austral.domain.redirect_resolver`) tells whether a request must be redirected because of its
@@ -157,7 +171,9 @@ When [austral/admin-bundle](https://github.com/austral-project/admin-bundle) 4 i
 
 - the module `domain` (`/austral-admin/domain`, roles `ROLE_DOMAIN`, `ROLE_DOMAIN_EDIT`...): the domains, their logos and their configuration. A user who is not root sees and edits the master domains only, and does not see the key of a domain;
 - a list by domain for the entity modules whose entity has `#[DomainFilter(autoDomainId: true)]`: `/austral-admin/pages` shows a tile by domain, `/austral-admin/pages/{domain}` its entities, and an entity created there belongs to it. The domains are those without the virtual ones and the redirections; "All the domains" is added when there are several domains and the entity has `forAllDomainEnabled`. The segment of the URL is the key of the domain, or its id when the key cannot be a segment. With one domain, the choice is skipped. In the list of a domain, this domain is the filter domain of the request (`DomainsManagement::getFilterDomainId()`), as in the 3.1;
-- the number of domains on the dashboard, on a site with several master domains.
+- the number of domains on the dashboard, on a site with several master domains;
+- the page "Unattached elements" (module `domain/unattached`) and its alert on the dashboard, see
+  [Unattached elements](#unattached-elements).
 
 In the form of a domain, the group "Search engines" sets index and follow (configuration keys `isIndex` and
 `isFollow`, read by the [seo-bundle bridge](#seo-settings)):
@@ -172,6 +188,163 @@ austral_admin:
   modules:
     domain: { enabled: false }
 ```
+
+### Unattached elements
+
+The page "Unattached elements" (page module `domain/unattached`, child of the module `domain`) lists the elements of
+the entities filtered by domain (`#[DomainFilter]`, found by the mapping of entity-bundle) that are not attached to a
+domain, one card by type of element:
+
+| Entity | Listed when |
+|--------|-------------|
+| One domain (`autoDomainId`, field `domainId`) | its domain does not exist anymore: neither the id of a domain of the database (enabled or not), nor `master`, nor `for-all-domains` |
+| One domain, `domainId` `NULL` (saved by 3.1 before the domains) | only on a site with several master domains; with one site, the element already belongs to the master domain |
+| Several domains (`getDomainIds()` / `setDomainIds()`, field `domainIds`) | its list has a domain that does not exist anymore |
+| `forAllDomainEnabled` without `autoDomainId` | never: it belongs to every domain |
+
+A class without the mapped field (`domainId`, or `domainIds`) is ignored.
+
+**Reattaching.**
+
+- An element, or a selection, goes to a site (the main master domain first, then the other master domains that are not
+  the domain of a language), or to every domain (`for-all-domains`) when the entity has `forAllDomainEnabled` and there
+  are several domains. Without domain in the database, the choice is the virtual master domain.
+- Its whole branch goes with it: a bundle that knows a tree adds the branch (see the events below), and the page lists
+  the roots of the branches only.
+- An entity of several domains gets an action: replace the deleted domains by the domain chosen (once, without
+  duplicate), or remove them from its list. A removal that would leave the list empty is refused.
+- The form is sent by POST with the CSRF token of the admin and confirmed by the modal of the design system; a flash
+  message gives the result (and the messages of the bundles, such as a key renamed), then the list is shown again.
+  When something is refused, nothing is changed nor saved, and the reasons are shown.
+- The elements are saved by the entity manager of entity-bundle (`austral.entity_manager.update`) in one flush:
+  seo-bundle updates their URLs (the URLs of the contexts the object no longer has are deleted, see its README) and
+  cache-bundle invalidates their caches. When the domain chosen is a site, it is the filter domain during the changes
+  and the flush (`DomainsManagement::withFilterDomainId()`): `DomainAttachment` attaches the children without domain
+  to it. For `for-all-domains`, the filter domain is not changed.
+- An element has a link to its form when the user can edit it and a module lists it: an element without domain in the
+  variant of the master domain, an entity of several domains in its module. An element of a deleted domain has no
+  link: no variant lists it.
+
+**Rights.**
+
+- The roles of the page follow its path (`austral:admin:roles`): `ROLE_DOMAIN_UNATTACHED` for the page and the alert
+  of the dashboard, `ROLE_DOMAIN_UNATTACHED_REASSIGN` to reattach.
+- On top of them, by type of element (`Bridge\Admin\UnattachedAccess`): a type is shown when the user can list one of
+  the admin modules of the entity, and reattached when he can edit one of them, checked again on the server (otherwise
+  nothing is changed). A type without admin module is shown and reattached by `ROLE_ROOT` only.
+
+**Limits.**
+
+- 200 elements are read by type at most (`DomainReassignment::LIST_LIMIT`), then "And N other elements".
+- 500 ids at most by submission (`DomainReassignment::MAX_IDS`).
+- The storage of the entities of several domains is the one of the application: their values are read by batches of
+  500 rows (`DomainReassignment::BATCH_SIZE`, scalar values, no entity loaded) and checked in PHP.
+- The dashboard shows an alert without number (block `domains_unattached`), only for the users who can open the page
+  and for the types they can list. It stops at the first element found; an error while looking for the elements is
+  logged and gives no block.
+
+**Events.** domain-bundle does not know the trees: the bundle of a tree answers two events (website-bundle does it for
+the pages).
+
+- `Event\DomainUnattachedEvent::NAME` (`austral.domain.unattached`): the elements listed, by type (`getElements()`,
+  `getAllElements()`). A listener removes an element whose parent is listed too (`remove()`): it goes with the branch of
+  its parent. `isUnattached($domainId)` tells whether a value of `domainId` is not attached to a domain. Nothing is
+  written.
+- `Event\DomainReassignEvent`, dispatched in two phases with the mode (`getMode()`: `MODE_REPLACE`, or `MODE_REMOVE`
+  for the entities of several domains), the domain chosen (`getDomainId()`, `null` for `MODE_REMOVE`) and the elements
+  chosen (`getSelected()`):
+  1. `DomainReassignEvent::NAME` (`austral.domain.reassign`): a listener adds the elements of the branch (`add()`) or
+     refuses (`refuse($object, $translationKey, $parameters)`, translation domain `austral`). It must not change any
+     element: a refusal of another listener would leave its change in memory, not saved.
+  2. `DomainReassignEvent::NAME_APPLY` (`austral.domain.reassign.apply`), only when nothing was refused: domain-bundle
+     has changed the domains of every element of `getObjects()` (the elements chosen, then the elements added), and
+     saves them in one flush after the event. A listener changes what follows from the new domain and tells the user
+     with `notify($translationKey, $parameters)`. `add()` and `refuse()` throw a `\LogicException`. An exception of a
+     listener is not caught: nothing is saved, but the elements stay changed in memory until the end of the request.
+
+A listener of the application for a tree of categories (`Category` implements `EntityInterface` and
+`FilterByDomainInterface`, has `getParent()`, `getChildren()` and a key):
+
+```php
+use Austral\DomainBundle\Event\DomainReassignEvent;
+use Austral\DomainBundle\Event\DomainUnattachedEvent;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+
+final class CategoryDomainReassignListener
+{
+  public function __construct(private CategoryKeynames $keynames) // a service of the application
+  {
+  }
+
+  // The list: only the roots of the branches
+  #[AsEventListener(event: DomainUnattachedEvent::NAME)]
+  public function onUnattached(DomainUnattachedEvent $event): void
+  {
+    $elements = $event->getAllElements();
+    foreach ($elements as $element)
+    {
+      if ($element instanceof Category && \in_array($element->getParent(), $elements, true))
+      {
+        $event->remove($element);
+      }
+    }
+  }
+
+  // 1. The check: the branch, or a refusal. Nothing is changed here.
+  #[AsEventListener(event: DomainReassignEvent::NAME)]
+  public function onReassign(DomainReassignEvent $event): void
+  {
+    foreach ($event->getSelected() as $category)
+    {
+      if (!$category instanceof Category)
+      {
+        continue;
+      }
+      $parent = $category->getParent();
+      if (null !== $parent && $event->isUnattached($parent->getDomainId()) && !$event->has($parent))
+      {
+        $event->refuse($category, 'errors.category_parent_unattached', ['%name%' => (string) $category]);
+        continue;
+      }
+      $this->addBranch($event, $category);
+    }
+  }
+
+  // 2. The change: the domains are changed, nothing can be refused any more.
+  #[AsEventListener(event: DomainReassignEvent::NAME_APPLY)]
+  public function onReassignApply(DomainReassignEvent $event): void
+  {
+    foreach ($event->getObjects() as $category)
+    {
+      if (!$category instanceof Category)
+      {
+        continue;
+      }
+      $keyname = $this->keynames->unique($category->getKeyname(), $event->getDomainId());
+      if ($keyname !== $category->getKeyname())
+      {
+        $event->notify('notices.category_keyname_renamed', ['%name%' => (string) $category, '%new%' => $keyname]);
+        $category->setKeyname($keyname);
+      }
+    }
+  }
+
+  private function addBranch(DomainReassignEvent $event, Category $category): void
+  {
+    foreach ($category->getChildren() as $child)
+    {
+      if ($event->isUnattached($child->getDomainId()) && !$event->has($child))
+      {
+        $event->add($child);
+        $this->addBranch($event, $child);
+      }
+    }
+  }
+}
+```
+
+The bundles define their services explicitly (no autoconfiguration): a bundle tags its listener with
+`kernel.event_listener`, as website-bundle does for `PageDomainReassignListener`.
 
 ## URL contexts (seo-bundle)
 

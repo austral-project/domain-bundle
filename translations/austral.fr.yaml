@@ -5,6 +5,9 @@ pages:
     domain:
       singular:                                 Domaine
       plural:                                   Domaines
+    domainUnattached:
+      singular:                                 Élément à rattacher
+      plural:                                   Éléments à rattacher
 
 domains:
   forAll:                                       Tous les domaines
@@ -79,3 +82,33 @@ fields:
     information:                                'Exemple : - Mon site'
   updated:
     entitled:                                   Mis à jour
+
+domain_unattached:
+  help:                                         "Éléments dont le domaine n'existe plus (domaine supprimé). Choisissez les éléments et le site auquel les rattacher : leurs sous-éléments sont rattachés avec eux."
+  help_multi:                                   "Éléments dont le domaine n'existe plus (domaine supprimé), et éléments sans domaine (enregistrés avant les domaines) : avec plusieurs sites, ils sont comptés dans le site principal. Choisissez les éléments et le site auquel les rattacher : leurs sous-éléments sont rattachés avec eux."
+  help_several:                                 "Éléments de plusieurs domaines dont un domaine n'existe plus : remplacez-le par le domaine choisi, ou retirez-le de leur liste."
+  empty:                                        Tous les éléments sont rattachés à un domaine.
+  without_domain:                               Sans domaine
+  unknown_domain:                               "Domaine supprimé (%id%)"
+  master:                                       Domaine principal
+  edit:                                         Modifier
+  target:                                       Rattacher à
+  submit:                                       Appliquer à la sélection
+  mode:                                         Action
+  modes:
+    replace:                                    Remplacer le domaine supprimé par le domaine choisi
+    remove:                                     Retirer le domaine supprimé
+  refusals:
+    empty_domains:                              "« %name% » n'aurait plus aucun domaine : choisissez de remplacer le domaine supprimé."
+  confirm:                                      Changer le domaine des éléments choisis et de leurs sous-éléments ?
+  confirm_several:                              "Appliquer l'action choisie aux domaines supprimés des éléments choisis ?"
+  dashboard:
+    entitled:                                   Des éléments ne sont rattachés à aucun domaine.
+    link:                                       Voir les éléments à rattacher
+  flash:
+    empty:                                      Aucun élément n'a été choisi.
+    invalid:                                    "Le domaine choisi n'est pas valide pour ces éléments."
+    none:                                       Les éléments choisis n'existent plus ou sont déjà rattachés à un domaine.
+    refused:                                    "Rien n'a été rattaché :"
+    no_domain:                                  Choisissez un domaine.
+    too_many:                                   "Choisissez au plus %max% éléments à la fois."

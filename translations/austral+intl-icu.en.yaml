@@ -18,3 +18,21 @@ dashboard:
                       one   { Domain }
                       other { Domains }
                   }
+
+domain_unattached:
+  flash:
+    reassigned: >-
+                {count, plural,
+                    one   {# element attached to {domain}.}
+                    other {# elements attached to {domain}.}
+                }
+    removed: >-
+             {count, plural,
+                 one   {Deleted domain removed from # element.}
+                 other {Deleted domain removed from # elements.}
+             }
+  more: >-
+        {count, plural,
+            one   {And # other element (attach these ones first).}
+            other {And # other elements (attach these ones first).}
+        }

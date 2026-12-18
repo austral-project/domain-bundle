@@ -7,6 +7,10 @@
 #       domain: { enabled: false }
 #
 # The route and the roles of the 3.1 are kept: ROLE_DOMAIN, ROLE_DOMAIN_EDIT...
+#
+# Page module domain/unattached (child of the domains): the elements whose domain does not exist anymore, and the
+# elements without domain on a site with several master domains; its roles follow its path (austral:admin:roles):
+# ROLE_DOMAIN_UNATTACHED (the list, the alert of the dashboard) and ROLE_DOMAIN_UNATTACHED_REASSIGN (reattaching them).
 austral_admin:
   modules:
     domain:
@@ -20,3 +24,13 @@ austral_admin:
       sortable:                   true
       navigation:
         position:                 100
+      children:
+        unattached:
+          name:                   Unattached elements
+          picto:                  austral-picto/link
+          route:                  unattached
+          class:                  Austral\DomainBundle\Bridge\Admin\UnattachedAdmin
+          translate:              male_c
+          actions:
+            index:                index
+            reassign:             reassign

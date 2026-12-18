@@ -36,6 +36,20 @@ final class DomainVariantsTest extends AdminWebTestCase
     self::assertResponseIsSuccessful();
   }
 
+  /**
+   * Without domain (virtual master domain), the entities of 3.1 without domain (NULL) are in the list.
+   */
+  public function testWithoutDomainTheEntitiesWithoutDomainAreListed(): void
+  {
+    $this->articleWithoutDomain('Article of 3.1 with NULL');
+    $this->article('Article saved without domain', DomainsManagement::DOMAIN_ID_MASTER);
+
+    $list = $this->client->request('GET', '/austral-admin/articles/master')->filter('tbody')->text();
+
+    self::assertStringContainsString('Article of 3.1 with NULL', $list);
+    self::assertStringContainsString('Article saved without domain', $list);
+  }
+
   public function testWithOneDomainTheChoiceIsSkipped(): void
   {
     $this->domain('Main site', 'main');
@@ -67,18 +81,21 @@ final class DomainVariantsTest extends AdminWebTestCase
     $other = $this->domain('Other site', 'other', true, false, 1);
     $this->article('Article of main', $main->getId());
     $this->article('Article saved without domain', DomainsManagement::DOMAIN_ID_MASTER);
+    $this->articleWithoutDomain('Article of 3.1 with NULL');
     $this->article('Article of other', $other->getId());
     $this->article('Article of all', DomainsManagement::DOMAIN_ID_FOR_ALL_DOMAINS);
 
     $list = $this->client->request('GET', '/austral-admin/articles/main')->filter('tbody')->text();
     self::assertStringContainsString('Article of main', $list);
     self::assertStringContainsString('Article saved without domain', $list, 'The master domain shows the entities of "master".');
+    self::assertStringContainsString('Article of 3.1 with NULL', $list, 'The master domain shows the entities without domain (NULL), as the website.');
     self::assertStringNotContainsString('Article of other', $list);
     self::assertStringNotContainsString('Article of all', $list);
 
     $list = $this->client->request('GET', '/austral-admin/articles/other')->filter('tbody')->text();
     self::assertStringContainsString('Article of other', $list);
     self::assertStringNotContainsString('Article saved without domain', $list);
+    self::assertStringNotContainsString('Article of 3.1 with NULL', $list);
 
     $list = $this->client->request('GET', '/austral-admin/articles/'.DomainsManagement::DOMAIN_ID_FOR_ALL_DOMAINS)->filter('tbody')->text();
     self::assertStringContainsString('Article of all', $list);
@@ -131,5 +148,20 @@ final class DomainVariantsTest extends AdminWebTestCase
     $crawler = $this->client->request('GET', '/austral-admin/articles');
 
     self::assertCount(1, $crawler->filter("a[href=\"/austral-admin/articles/{$other->getId()}\"]"));
+  }
+
+  /**
+   * articleWithoutDomain
+   * An article without domain (NULL, saved by 3.1): written by a query after the flush, DomainAttachment attaches a new
+   * article to the filter domain when it is flushed (NULL would never reach the database).
+   */
+  private function articleWithoutDomain(string $title): Article
+  {
+    $article = $this->article($title, null);
+    $this->doctrine()->getConnection()->update('test_article', ['domain_id' => null], ['id' => $article->getId()]);
+    $this->doctrine()->clear();
+    self::assertNull($this->doctrine()->getConnection()->fetchOne('SELECT domain_id FROM test_article WHERE id = ?', [$article->getId()]), 'NULL in the database.');
+
+    return $article;
   }
 }

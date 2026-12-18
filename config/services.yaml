@@ -29,6 +29,17 @@ services:
     tags:
       - { name: kernel.reset, method: reset }
 
+  ##### Elements not attached to a domain and their reassignment (admin: module domain/unattached)
+  Austral\DomainBundle\Services\DomainReassignment:
+    arguments:
+      $mapping:             '@austral.entity.mapping'
+      $domainsManagement:   '@Austral\DomainBundle\Services\DomainsManagement'
+      $domainEntityManager: '@Austral\DomainBundle\EntityManager\DomainEntityManager'
+      $entityManager:       '@austral.entity_manager'
+      $eventDispatcher:     '@event_dispatcher'
+    tags:
+      - { name: kernel.reset, method: reset }
+
   ##### Domain Entity Manager
   Austral\DomainBundle\EntityManager\DomainEntityManager:
     arguments:

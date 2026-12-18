@@ -1,0 +1,96 @@
+{#
+ # This file is part of the Austral Domain Bundle package.
+ #
+ # (c) Austral <support@austral.dev>
+ #
+ # Page of the module domain/unattached (UnattachedAdmin::index()). Variables: module, groups (one by type of element:
+ # key, name, multiDomain, targets [{value, entitled}], canReassign (EDIT on the type, UnattachedAccess), items [{id,
+ # label, domainId, unknownDomainIds, url}], more: elements not read), reassign_url (null without the right of the
+ # action "reassign"), multi_domain, mode_replace, mode_remove.
+ #
+ # One card by type of element. With the right, the card is a POST form (CSRF token of the admin) confirmed by the
+ # modal of the layout ([data-confirm]): the elements chosen (items[]), the domain they go to (domain) and, for the
+ # entities of several domains, the action (mode: replace the unknown domains, or remove them). Override it in
+ # templates/bundles/AustralDomainBundle/admin/unattached/unattached.html.twig.
+ #}
+{%- extends '@AustralAdmin/layout.html.twig' -%}
+{%- trans_default_domain 'austral' -%}
+{%- set module_name = ('pages.names.' ~ module.definition.translationKey ~ '.plural')|trans -%}
+
+{%- block title -%}{{ module_name }} - {{ parent() }}{%- endblock -%}
+
+{%- block content -%}
+  <twig:Austral:Headband title="{{ module_name }}" picto="{{ module.definition.picto }}"/>
+  <div class="austral-admin-page-content austral-domain-unattached">
+    {#- In the blocks of a component, trans_default_domain does not apply: the domain is given -#}
+    <twig:Austral:Text value="{{ (multi_domain ? 'domain_unattached.help_multi' : 'domain_unattached.help')|trans({}, 'austral') }}"/>
+    {%- if groups|filter(group => group.multiDomain) is not empty -%}
+      <twig:Austral:Text value="{{ 'domain_unattached.help_several'|trans({}, 'austral') }}"/>
+    {%- endif -%}
+
+    {%- for group in groups -%}
+      {%- set group_id = 'austral-domain-unattached-' ~ group.key -%}
+      {%- set with_form = reassign_url and group.canReassign and group.targets is not empty -%}
+      <twig:Austral:Card id="{{ group_id }}" title="{{ group.name ~ ' (' ~ group.items|length ~ ')' }}" titleTag="h2" data-domain-unattached="{{ group.key }}">
+        <twig:block name="content">
+          {%- if with_form -%}
+            <form method="post" action="{{ reassign_url }}" class="austral-domain-unattached-form" data-confirm="{{ (group.multiDomain ? 'domain_unattached.confirm_several' : 'domain_unattached.confirm')|trans({}, 'austral') }}" data-confirm-yes="{{ 'confirm.yes'|trans({}, 'austral') }}" data-confirm-no="{{ 'confirm.no'|trans({}, 'austral') }}">
+              <input type="hidden" name="_token" value="{{ austral_admin_csrf_token() }}">
+              <input type="hidden" name="group" value="{{ group.key }}">
+          {%- endif -%}
+
+          <ul class="austral-domain-unattached-items">
+            {%- for item in group.items -%}
+              {%- set field_id = group_id ~ '-item-' ~ loop.index -%}
+              {%- set domain_labels = group.multiDomain
+                ? item.unknownDomainIds|map(id => 'domain_unattached.unknown_domain'|trans({'%id%': id}, 'austral'))
+                : [item.domainId is null ? 'domain_unattached.without_domain'|trans({}, 'austral') : 'domain_unattached.unknown_domain'|trans({'%id%': item.domainId}, 'austral')] -%}
+              <li class="austral-domain-unattached-item" data-domain-unattached-item="{{ item.id }}">
+                {%- if with_form -%}
+                  <twig:Austral:Form:Fields:Input type="checkbox" id="{{ field_id }}" name="items[]" value="{{ item.id }}"/>
+                  {#- The label of an element is data: escaped before the label of the design system (|raw) -#}
+                  <twig:Austral:Form:Label tag="label" for="{{ field_id }}" :entitled="item.label|e"/>
+                {%- else -%}
+                  <span class="austral-domain-unattached-label">{{ item.label }}</span>
+                {%- endif -%}
+                {%- for domain_label in domain_labels -%}
+                  <twig:Austral:Tag size="sm" value="{{ domain_label }}"/>
+                {%- endfor -%}
+                {%- if item.url -%}
+                  <twig:Austral:Button htmlTag="a" href="{{ item.url }}" theme="link" size="sm" entitled="{{ 'domain_unattached.edit'|trans({}, 'austral') }}">
+                    <twig:block name="picto"><twig:Austral:Picto name="austral-picto/edit"/></twig:block>
+                  </twig:Austral:Button>
+                {%- endif -%}
+              </li>
+            {%- endfor -%}
+          </ul>
+          {%- if group.more > 0 -%}
+            <twig:Austral:Text value="{{ 'domain_unattached.more'|trans({count: group.more}, 'austral') }}"/>
+          {%- endif -%}
+
+          {%- if with_form -%}
+              <div class="austral-domain-unattached-actions">
+                {%- if group.multiDomain -%}
+                  {#- Replace the unknown domains by the domain chosen, or remove them (the domain chosen is then not read) -#}
+                  {%- set mode_choices = [
+                    {value: mode_replace, entitled: 'domain_unattached.modes.replace'|trans({}, 'austral')},
+                    {value: mode_remove, entitled: 'domain_unattached.modes.remove'|trans({}, 'austral')}
+                  ] -%}
+                  <twig:Austral:Form:Label tag="label" for="{{ group_id }}-mode" :entitled="'domain_unattached.mode'|trans({}, 'austral')|e"/>
+                  <twig:Austral:Form:Fields:Select id="{{ group_id }}-mode" name="mode" value="{{ mode_replace }}" :required="true" :choices="mode_choices"/>
+                {%- endif -%}
+                <twig:Austral:Form:Label tag="label" for="{{ group_id }}-domain" :entitled="'domain_unattached.target'|trans({}, 'austral')|e"/>
+                <twig:Austral:Form:Fields:Select id="{{ group_id }}-domain" name="domain" :choices="group.targets" :required="false"/>
+                <twig:Austral:Button htmlTag="button" type="submit" entitled="{{ 'domain_unattached.submit'|trans({}, 'austral') }}">
+                  <twig:block name="picto"><twig:Austral:Picto name="austral-picto/link"/></twig:block>
+                </twig:Austral:Button>
+              </div>
+            </form>
+          {%- endif -%}
+        </twig:block>
+      </twig:Austral:Card>
+    {%- else -%}
+      <twig:Austral:Text value="{{ 'domain_unattached.empty'|trans({}, 'austral') }}"/>
+    {%- endfor -%}
+  </div>
+{%- endblock -%}
